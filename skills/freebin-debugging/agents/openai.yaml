@@ -1,0 +1,11 @@
+interface:
+  display_name: "Freebin Debugging"
+  short_description: "Investigate webhook traffic and forwarding"
+  default_prompt: "Use $freebin-debugging to investigate captured traffic and forwarding outcomes in my Freebin bins."
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "freebin"
+      description: "Freebin MCP server; preserve the user's configured instance"
+      transport: "streamable_http"
+      url: "https://freebin.org/mcp"

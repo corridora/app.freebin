@@ -1,0 +1,126 @@
+[data-view="Header"] .site-header:has(.profile-menu) {
+  height: auto;
+  min-height: 72px;
+}
+[data-view="Header"] nav:has(.profile-menu) {
+  box-sizing: border-box;
+  height: auto;
+  min-height: 72px;
+  padding-block: 12px;
+}
+[data-view="Header"] .site-links:has(.profile-menu) {
+  flex: 1;
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: 12px 20px;
+}
+[data-view="Header"] .profile-menu {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
+}
+[data-view="Header"] .profile-menu summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px;
+  list-style: none;
+  cursor: pointer;
+  color: var(--marketing-chrome-ink);
+  font-size: 13px;
+}
+[data-view="Header"] .profile-menu summary::-webkit-details-marker {
+  display: none;
+}
+[data-view="Header"] .profile-menu summary:hover {
+  background: color-mix(in srgb, var(--site-yellow) 18%, var(--marketing-chrome-bg));
+}
+[data-view="Header"] .profile-panel a:hover {
+  background: var(--menu-hover-bg);
+}
+[data-view="Header"] .profile-menu summary :is(b, .profile-organization) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-view="Header"] .profile-menu summary :is(img, .profile-avatar) {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  object-fit: cover;
+  background: var(--avatar-bg);
+  color: var(--avatar-ink);
+}
+[data-view="Header"] .profile-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 250px;
+  max-width: calc(100vw - 32px);
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+  font-size: 13px;
+}
+[data-view="Header"] .profile-panel label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+[data-view="Header"] .profile-panel label select {
+  flex: 1;
+  width: 0;
+}
+[data-view="Header"] .profile-panel :is(select, button) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+[data-view="Header"] .profile-panel a {
+  padding: 4px 0;
+  color: var(--ink);
+}
+[data-view="Header"] .profile-panel button {
+  cursor: pointer;
+}
+[data-view="Header"] .profile-panel button:hover {
+  background: var(--button-hover-bg);
+}
+[data-view="Header"] .profile-panel p {
+  margin: 0;
+  color: var(--danger);
+}
+[data-view="Header"] .profile-menu :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (max-width: 720px) {
+  [data-view="Header"][data-home] .profile-menu summary:hover {
+    background: var(--menu-hover-bg);
+  }
+  [data-view="Header"][data-home] .profile-menu summary {
+    color: var(--ink);
+  }
+}

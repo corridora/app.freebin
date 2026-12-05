@@ -1,0 +1,131 @@
+[data-view="Admin"] .admin {
+  width: min(1120px, calc(100% - 32px));
+  margin: auto;
+  padding: 64px 0 80px;
+}
+[data-view="Admin"] .admin > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 30px;
+  margin-bottom: 34px;
+}
+[data-view="Admin"] .admin h1 {
+  font-size: clamp(42px, 7vw, 72px);
+}
+[data-view="Admin"] .admin > header > span,
+[data-view="Admin"] .section-head > span {
+  font: 1rem var(--font-mono);
+  color: var(--muted);
+}
+[data-view="Admin"] .totals {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 42px;
+}
+[data-view="Admin"] .deployment {
+  margin-bottom: 24px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+[data-view="Admin"] .deployment h2 {
+  margin: 0 0 16px;
+  font-size: 1rem;
+}
+[data-view="Admin"] .deployment dl,
+[data-view="Admin"] .deployment p {
+  margin: 0;
+}
+[data-view="Admin"] .deployment dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 8px;
+}
+[data-view="Admin"] .deployment dt,
+[data-view="Admin"] .deployment p {
+  color: var(--muted);
+}
+[data-view="Admin"] .deployment dt {
+  min-width: 130px;
+}
+[data-view="Admin"] .deployment dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+[data-view="Admin"] .totals article {
+  display: grid;
+  gap: 18px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+[data-view="Admin"] .totals span {
+  font: 1rem var(--font-mono);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+[data-view="Admin"] .totals strong {
+  font-size: 28px;
+}
+[data-view="Admin"] .users {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+[data-view="Admin"] .section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px;
+}
+[data-view="Admin"] .section-head h2 {
+  margin: 0;
+}
+[data-view="Admin"] .table-wrap {
+  overflow: auto;
+}
+[data-view="Admin"] table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+[data-view="Admin"] th,
+[data-view="Admin"] td {
+  padding: 13px 16px;
+  border-top: 1px solid var(--line);
+  white-space: nowrap;
+}
+[data-view="Admin"] th {
+  font: 1rem var(--font-mono);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+[data-view="Admin"] td {
+  font-size: 1rem;
+}
+[data-view="Admin"] td:first-child {
+  font-weight: 700;
+}
+@media (max-width: 760px) {
+  [data-view="Admin"] .admin > header {
+    align-items: start;
+    flex-direction: column;
+  }
+  [data-view="Admin"] .totals {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 440px) {
+  [data-view="Admin"] .totals {
+    grid-template-columns: 1fr;
+  }
+}

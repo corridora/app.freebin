@@ -1,0 +1,53 @@
+[data-view="Consent"] main {
+  width: min(560px, calc(100% - 32px));
+  margin: 80px auto;
+  padding: 30px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+[data-view="Consent"] h1 {
+  font-size: 42px;
+  margin: 8px 0 18px;
+}
+[data-view="Consent"] .eyebrow {
+  font: 1rem var(--font-mono);
+  color: var(--accent);
+  letter-spacing: 0.12em;
+}
+[data-view="Consent"] p,
+[data-view="Consent"] li {
+  line-height: 1.6;
+}
+[data-view="Consent"] .note {
+  color: var(--muted);
+  font-size: 1rem;
+}
+[data-view="Consent"] .error {
+  margin: 18px 0;
+  padding: 13px;
+  border-radius: var(--radius-md);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+[data-view="Consent"] .primary,
+[data-view="Consent"] button {
+  display: inline-block;
+  border: 0;
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  background: var(--button-primary-bg);
+  color: var(--button-primary-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+[data-view="Consent"] form {
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
+}
+[data-view="Consent"] .secondary {
+  border: 1px solid var(--control-border);
+  background: var(--surface);
+  color: var(--ink);
+}

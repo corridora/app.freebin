@@ -1,0 +1,2760 @@
+openapi: 3.1.0
+info:
+  title: freebin.org API
+  version: 1.0.0
+  description: |-
+    Manage bins and inspect captured development requests. Management endpoints are versioned under /api/v1. Capture endpoints use /b/{binId} with an optional path suffix and require an owner account API key; the designated public demo also accepts its deployment-configured demo key. Bin management accepts account API keys, browser sessions, and, where supported, anonymous inspector capabilities. Visiting the token-bearing anonymous inspectUrl exchanges that capability for a Secure, HttpOnly cookie scoped to the bin API and removes the token from the URL. Query tokens are not accepted directly on management APIs. Mutation requests outside capture endpoints must use the service origin when an Origin header is present.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: https://corridora.ai/freebin
+security:
+  - bearerAuth: []
+tags:
+  - name: Configuration
+  - name: Authentication
+  - name: Account
+  - name: Bins
+  - name: Requests
+  - name: Sharing
+  - name: Capture
+paths:
+  /api/config:
+    get:
+      tags: [Configuration]
+      summary: Get public browser configuration
+      description: Returns public telemetry configuration and a legacy signup flag retained for compatibility. Signup and login policy are managed by Corridora. Secret server keys are never exposed.
+      operationId: getPublicConfig
+      security: []
+      responses:
+        "200":
+          description: Public configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicConfig"
+  /api/auth/register:
+    post:
+      tags: [Authentication]
+      summary: Reject local account registration
+      description: Local password registration is disabled. Continue with Corridora from /account to create or use an account.
+      operationId: register
+      security: []
+      responses:
+        "409":
+          $ref: "#/components/responses/CorridoraLoginRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/auth/login:
+    get:
+      tags: [Authentication]
+      summary: Start Corridora sign-in
+      description: After Freebin terms consent, creates a short-lived HttpOnly browser proof and redirects to Corridora sign-in. The signup intent starts verified Corridora registration. Both flows return through the browser-bound continuation.
+      operationId: startCorridoraLogin
+      security: []
+      parameters:
+        - name: termsAccepted
+          in: query
+          required: true
+          schema:
+            type: string
+            const: "true"
+        - name: returnTo
+          in: query
+          description: Return to /account or a pending /oauth/authorize? query. External URLs, fragments, backslashes, and whitespace are rejected.
+          schema:
+            type: string
+            maxLength: 4096
+            default: /account
+            example: /account
+        - name: intent
+          in: query
+          description: Start Corridora registration for Freebin.
+          schema:
+            type: string
+            const: signup
+      responses:
+        "303":
+          description: Continue at Corridora with a browser-bound sign-in challenge.
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri
+            Set-Cookie:
+              description: Short-lived host-only HttpOnly Secure SameSite=Lax sign-in proof.
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    head:
+      tags: [Authentication]
+      summary: Reject sign-in metadata probes
+      operationId: rejectLoginHead
+      security: []
+      responses:
+        "405":
+          description: Use GET to start sign-in; HEAD creates no browser proof.
+          headers:
+            Allow:
+              schema:
+                type: string
+                const: GET, POST
+    post:
+      tags: [Authentication]
+      summary: Reject local password login
+      description: Local password login is disabled. Start Corridora sign-in from /account instead.
+      operationId: login
+      security: []
+      responses:
+        "409":
+          $ref: "#/components/responses/CorridoraLoginRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/auth/callback:
+    get:
+      tags: [Authentication]
+      summary: Complete Corridora sign-in
+      description: Exchanges a one-time central code using the initiating browser's HttpOnly proof. Requires the matching return path and a verified Corridora identity. Successful sign-in sets a host-only Freebin session cookie and clears the proof. Linking existing Freebin data additionally requires the browser's unexpired legacy account proof.
+      operationId: completeCorridoraLogin
+      security: []
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
+        - name: returnTo
+          in: query
+          required: true
+          description: Must match the /account or pending /oauth/authorize? return path used to start this sign-in.
+          schema:
+            type: string
+            maxLength: 4096
+      responses:
+        "303":
+          description: Signed in; continue to the approved local return path.
+          headers:
+            Location:
+              schema:
+                type: string
+            Set-Cookie:
+              description: Host-only HttpOnly Secure SameSite=Lax Freebin session and expired sign-in proof.
+              schema:
+                type: string
+        "400":
+          description: Missing, expired, mismatched, or invalid sign-in code or browser proof.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: Existing Freebin data cannot be linked without matching legacy account proof, or the identity conflicts with an existing link.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    head:
+      tags: [Authentication]
+      summary: Reject callback metadata probes
+      operationId: rejectCallbackHead
+      security: []
+      responses:
+        "405":
+          description: Use GET to finish sign-in; HEAD never consumes a code or creates a session.
+          headers:
+            Allow:
+              schema:
+                type: string
+                const: GET
+  /api/auth/logout:
+    post:
+      tags: [Authentication]
+      summary: Sign out of Freebin
+      description: Revokes the scoped Freebin credential, deletes the local server session, and clears its browser cookie. The Corridora dashboard session remains signed in. Local sign-out still succeeds when Corridora is unavailable.
+      operationId: logout
+      security:
+        - cookieAuth: []
+        - {}
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/me:
+    get:
+      tags: [Account]
+      summary: Get the current account
+      description: Returns Personal storage, owned and shared bins, and current organization memberships. Select an organization to read its bins and storage usage. Organization administrators also receive their organization's capture key metadata. Signed-out callers receive a null user and empty lists.
+      operationId: getCurrentAccount
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      security:
+        - cookieAuth: []
+        - {}
+      responses:
+        "200":
+          description: Current account state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountResponse"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    delete:
+      tags: [Account]
+      summary: Refer account management to Corridora
+      description: Local account deletion is disabled. The response identifies the Corridora settings URL for user management; Freebin bins and API keys remain managed in Freebin.
+      operationId: deleteCurrentAccount
+      security: []
+      responses:
+        "409":
+          description: Manage the account through Corridora.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error, accountManagementUrl]
+                properties:
+                  error:
+                    type: string
+                  accountManagementUrl:
+                    type: string
+                    format: uri
+                    example: https://app.corridora.ai/settings
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/account/token:
+    get:
+      tags: [Account]
+      summary: List API keys
+      description: Returns key metadata only; complete token values are never returned after creation.
+      operationId: listApiKeys
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Active API-key metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [keys]
+                properties:
+                  keys:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ApiKey"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      tags: [Account]
+      summary: Create an API key
+      description: Personal keys use fb_<uuid>. Organization administrators create capture-only fb_org_<uuid> keys by selecting their organization. Each workspace can have five active keys. The complete token is returned only in the creation response.
+      operationId: createApiKey
+      security:
+        - cookieAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 60
+                  default: API key
+                organizationId:
+                  type: string
+                  format: uuid
+      responses:
+        "201":
+          description: API key created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [key, token]
+                properties:
+                  key:
+                    $ref: "#/components/schemas/ApiKey"
+                  token:
+                    type: string
+                    pattern: "^fb_(?:org_)?[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                    example: fb_123e4567-e89b-42d3-a456-426614174000
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    delete:
+      tags: [Account]
+      summary: Revoke an API key
+      operationId: revokeApiKey
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              properties:
+                id:
+                  type: string
+                organizationId:
+                  type: string
+                  format: uuid
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/bins:
+    get:
+      tags: [Bins]
+      summary: List bins
+      operationId: listBins
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Bins belonging to the authenticated user
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [bins]
+                properties:
+                  bins:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/BinSummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+      description: A current browser session can list bins in an explicitly selected organization it belongs to. A Personal request uses a personal bearer key or anonymous inspector capability. An unrecognized nonempty bearer returns an empty list.
+    post:
+      tags: [Bins]
+      summary: Create a bin
+      description: Creates a Personal bin with a personal bearer key or browser session. An organization ID requires an administrator's browser session and creates an organization-owned bin. Requests without an account or organization create an anonymous inspector bin.
+      operationId: createBin
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [termsAccepted]
+              properties:
+                name:
+                  type: string
+                  maxLength: 60
+                termsAccepted:
+                  type: boolean
+                  const: true
+                organizationId:
+                  type: string
+                  format: uuid
+      responses:
+        "201":
+          description: Bin created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateBinResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: Five-bin account limit reached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/bins/{binId}:
+    parameters:
+      - $ref: "#/components/parameters/BinId"
+    get:
+      tags: [Bins]
+      summary: Get bin configuration
+      operationId: getBin
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+        - inspectorToken: []
+      responses:
+        "200":
+          description: Bin configuration
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  bin:
+                    $ref: "#/components/schemas/Bin"
+                required:
+                  - bin
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    patch:
+      tags: [Bins]
+      summary: Update response and forwarding settings
+      description: Response body, content type, and serialized response headers are each limited to 500 UTF-8 bytes. Automatic forwarding supports one allowlisted HTTPS base URL, up to five AND conditions, a 10-second timeout, and no retries. An empty condition list forwards all new captures; omitted PATCH conditions preserve the current policy.
+      operationId: updateBinResponse
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+        - inspectorToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResponseConfiguration"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    delete:
+      tags: [Bins]
+      summary: Permanently delete a bin and its retained requests
+      operationId: deleteBin
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+        - inspectorToken: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /api/v1/bins/{binId}/move:
+    parameters:
+      - $ref: "#/components/parameters/BinId"
+    get:
+      tags: [Bins]
+      summary: Review a Personal bin move to an organization
+      operationId: reviewBinMove
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: organizationId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Current review and confirmation version
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [review]
+                properties:
+                  review:
+                    $ref: "#/components/schemas/BinMoveReview"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags: [Bins]
+      summary: Confirm a reviewed Personal bin move
+      description: Retains the bin URL, captures, replay history, and response rules. The move revokes Personal collaborator grants and public sharing and clears automatic forwarding.
+      operationId: moveBin
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [organizationId, version]
+              properties:
+                organizationId:
+                  type: string
+                  format: uuid
+                version:
+                  type: string
+                  pattern: "^[a-f0-9]{64}$"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/v1/bins/{binId}/config:
+    parameters:
+      - $ref: "#/components/parameters/BinId"
+    get:
+      tags: [Bins]
+      summary: Export portable bin configuration and response rules
+      operationId: exportBinConfiguration
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+        - inspectorToken: []
+      responses:
+        "200":
+          description: Version 1 portable configuration; excludes captures, attempts, Freebin credentials, ownership, shares, and internal IDs. User-authored response or destination values may still be sensitive.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PortableBinConfiguration" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [Bins]
+      summary: Replace portable bin configuration and response rules
+      description: Atomically replaces the bin name, fallback response, forwarding settings, and ordered response rules. Captures and replay history are preserved.
+      operationId: importBinConfiguration
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+        - inspectorToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PortableBinConfiguration" }
+      responses:
+        "200":
+          description: Configuration replaced
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - importedRules
+                properties:
+                  ok:
+                    type: boolean
+                    const: true
+                  importedRules:
+                    type: integer
+                    minimum: 0
+                    maximum: 10
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { description: Account rule limit would be exceeded }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/bins/{binId}/rules:
+    parameters:
+      - $ref: "#/components/parameters/BinId"
+    get:
+      tags: [Bins]
+      summary: List conditional response rules in evaluation order
+      operationId: listResponseRules
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+        - inspectorToken: []
+      responses:
+        "200":
+          description: Rules and applicable limits
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - rules
+                  - limits
+                properties:
+                  rules:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ResponseRule"
+                  limits:
+                    $ref: "#/components/schemas/RuleLimits"
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      tags: [Bins]
+      summary: Create a conditional response rule
+      operationId: createResponseRule
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+        - inspectorToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ResponseRuleInput" }
+      responses:
+        "201":
+          description: Rule created
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - rule
+                properties:
+                  rule:
+                    $ref: "#/components/schemas/ResponseRule"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { description: Rule limit reached }
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    put:
+      tags: [Bins]
+      summary: Replace response-rule evaluation order
+      operationId: reorderResponseRules
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+        - inspectorToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ruleIds]
+              properties:
+                ruleIds:
+                  type: array
+                  items: { type: string }
+                  uniqueItems: true
+                  maxItems: 10
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /api/v1/bins/{binId}/rules/{ruleId}:
+    parameters:
+      - $ref: "#/components/parameters/BinId"
+      - name: ruleId
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      tags: [Bins]
+      summary: Update a conditional response rule
+      operationId: updateResponseRule
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+        - inspectorToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResponseRuleUpdate"
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      tags: [Bins]
+      summary: Delete a conditional response rule
+      operationId: deleteResponseRule
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+        - inspectorToken: []
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /api/v1/bins/{binId}/rules/test:
+    parameters:
+      - $ref: "#/components/parameters/BinId"
+    post:
+      tags: [Bins]
+      summary: Test a synthetic request against enabled rules
+      operationId: testResponseRules
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+        - inspectorToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RuleTestRequest" }
+      responses:
+        "200":
+          description: First matching enabled rule, or null
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - matched
+                properties:
+                  matched:
+                    oneOf:
+                      - type: "null"
+                      - type: object
+                        required:
+                          - id
+                          - name
+                          - revision
+                          - responseStatus
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          revision:
+                            type: integer
+                          responseStatus:
+                            type: integer
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/bins/{binId}/interactions:
+    parameters:
+      - $ref: "#/components/parameters/BinId"
+    get:
+      tags: [Requests]
+      summary: List retained requests
+      operationId: listRequests
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+        - inspectorToken: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            oneOf:
+              - type: integer
+                minimum: 1
+                maximum: 100
+              - type: string
+                enum: [all]
+            default: 10
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: Newest requests first
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - meta
+                  - interactions
+                properties:
+                  meta:
+                    type: object
+                    required: [total, limit, offset]
+                    properties:
+                      total:
+                        type: integer
+                      limit:
+                        oneOf:
+                          - type: integer
+                          - type: string
+                            enum: [all]
+                      offset:
+                        type: integer
+                  interactions:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/CapturedRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /api/v1/bins/{binId}/stream:
+    parameters:
+      - $ref: "#/components/parameters/BinId"
+    get:
+      tags: [Requests]
+      summary: Stream request-created events
+      description: Checks the latest retained request every five seconds for 25 iterations (about 125 seconds). Emits a request event with the latest request ID when it changes, or a keepalive otherwise. This signals history changes rather than delivering every capture. Reconnect when the stream closes.
+      operationId: streamRequests
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+        - inspectorToken: []
+      parameters:
+        - name: lastId
+          in: query
+          description: Last observed request ID; suppresses an immediate duplicate event after reconnecting.
+          schema:
+            type: string
+        - name: Last-Event-ID
+          in: header
+          description: Last observed request ID; takes precedence over lastId.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Server-sent events; each request event contains a request ID
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        "403":
+          description: Forbidden
+          content:
+            text/plain:
+              schema:
+                type: string
+        "503":
+          description: Database unavailable
+          content:
+            text/plain:
+              schema:
+                type: string
+  /api/v1/bins/{binId}/interactions/{requestId}:
+    parameters:
+      - $ref: "#/components/parameters/BinId"
+      - $ref: "#/components/parameters/RequestId"
+    delete:
+      tags: [Requests]
+      summary: Permanently delete one retained request
+      operationId: deleteRequest
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+        - inspectorToken: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /api/v1/bins/{binId}/export:
+    parameters:
+      - $ref: "#/components/parameters/BinId"
+    get:
+      tags: [Requests]
+      summary: Export a bin and all retained requests
+      operationId: exportBin
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+        - inspectorToken: []
+      responses:
+        "200":
+          description: JSON download
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  exportedAt:
+                    type: string
+                    format: date-time
+                  bin:
+                    $ref: "#/components/schemas/ExportBin"
+                  requests:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/CapturedRequest"
+                  rules:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ExportResponseRule"
+                  replayAttempts:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ExportReplayAttempt"
+                  forwardAttempts:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ExportForwardAttempt"
+                required:
+                  - exportedAt
+                  - bin
+                  - rules
+                  - requests
+                  - replayAttempts
+                  - forwardAttempts
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /api/v1/bins/{binId}/interactions/{requestId}/export:
+    parameters:
+      - $ref: "#/components/parameters/BinId"
+      - $ref: "#/components/parameters/RequestId"
+    get:
+      tags: [Requests]
+      summary: Export one retained request
+      operationId: exportRequest
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+        - inspectorToken: []
+      responses:
+        "200":
+          description: JSON download
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  exportedAt:
+                    type: string
+                    format: date-time
+                  binId:
+                    type: string
+                  request:
+                    $ref: "#/components/schemas/CapturedRequest"
+                  replayAttempts:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ReplayAttempt"
+                  forwardAttempts:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ForwardAttempt"
+                required:
+                  - exportedAt
+                  - binId
+                  - request
+                  - replayAttempts
+                  - forwardAttempts
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /api/v1/bins/{binId}/interactions/{requestId}/replay:
+    parameters:
+      - $ref: "#/components/parameters/BinId"
+      - $ref: "#/components/parameters/RequestId"
+    get:
+      tags: [Requests]
+      summary: List retained replay attempts for a captured request
+      operationId: listReplayAttempts
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+        - inspectorToken: []
+      responses:
+        "200":
+          description: Newest retained attempts first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  attempts:
+                    type: array
+                    items: { $ref: "#/components/schemas/ReplayAttempt" }
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      tags: [Requests]
+      summary: Replay or manually forward one captured request
+      operationId: replayRequest
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+        - inspectorToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplayInput"
+      responses:
+        "200":
+          description: Destination response summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReplayResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "502":
+          description: Destination transport failed; attempt details are returned even when retention immediately removes the record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReplayResult"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+      description: Replay requires an HTTPS target whose origin is allowed by this deployment. Manual forwarding uses the configured forwarding URL and requires forwarding to be enabled. Both operations preserve an attempt record, use a 10-second timeout without following redirects, and apply egress rate limits. Destination HTTP errors still return 200 with the destination status; transport failures return 502.
+  /api/v1/bins/{binId}/interactions/{requestId}/forwarding:
+    parameters:
+      - $ref: "#/components/parameters/BinId"
+      - $ref: "#/components/parameters/RequestId"
+    get:
+      tags: [Requests]
+      summary: List automatic-forwarding attempts for a captured request
+      description: Returns up to 50 automatic-forwarding attempts, newest attempt number first. Each automatic forward currently creates one attempt without retries.
+      operationId: listForwardingAttempts
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+        - inspectorToken: []
+      responses:
+        "200":
+          description: Automatic-forwarding attempt history
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  attempts:
+                    type: array
+                    items: { $ref: "#/components/schemas/ForwardAttempt" }
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /api/v1/bins/{binId}/share:
+    parameters:
+      - $ref: "#/components/parameters/BinId"
+    post:
+      tags: [Sharing]
+      summary: Enable, rotate, or disable a public bin link
+      operationId: shareBin
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+        - inspectorToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShareInput"
+      responses:
+        "200":
+          $ref: "#/components/responses/Share"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /api/v1/bins/{binId}/collaborators:
+    parameters:
+      - $ref: "#/components/parameters/BinId"
+    get:
+      tags: [Sharing]
+      summary: List registered users invited to a bin
+      operationId: listBinCollaborators
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+        - inspectorToken: []
+      responses:
+        "200":
+          description: Collaborators sorted by email
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - collaborators
+                properties:
+                  collaborators:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Collaborator"
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    put:
+      tags: [Sharing]
+      summary: Invite a registered user or replace their bin permissions
+      operationId: putBinCollaborator
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, permissions]
+              properties:
+                email: { type: string, format: email }
+                permissions:
+                  $ref: "#/components/schemas/BinPermissions"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No registered user has the supplied email }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+      description: Requires the bin owner browser session. Invite a registered user with at least one supported permission set to true. API keys and anonymous inspector capabilities cannot change collaborators.
+    delete:
+      tags: [Sharing]
+      summary: Remove a user from a bin
+      operationId: deleteBinCollaborator
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [collaboratorId]
+              properties:
+                collaboratorId: { type: string }
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /api/v1/bins/{binId}/audit:
+    parameters:
+      - $ref: "#/components/parameters/BinId"
+    get:
+      tags: [Sharing]
+      summary: List retained user-initiated mutation events for a bin
+      operationId: listBinAuditEvents
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+        - inspectorToken: []
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 500, default: 100 }
+      responses:
+        "200":
+          description: Newest events first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  events:
+                    type: array
+                    items: { $ref: "#/components/schemas/AuditEvent" }
+                  limit: { type: integer }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /api/v1/bins/{binId}/interactions/{requestId}/share:
+    parameters:
+      - $ref: "#/components/parameters/BinId"
+      - $ref: "#/components/parameters/RequestId"
+    post:
+      tags: [Sharing]
+      summary: Enable, rotate, or disable a public request link
+      operationId: shareRequest
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+        - inspectorToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShareInput"
+      responses:
+        "200":
+          $ref: "#/components/responses/Share"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /b/{binId}/{path}:
+    description: "Capture an authenticated request with a path suffix, which may contain multiple slash-separated segments. Owner account keys are required, except for the deployment-configured key on the designated public demo. All successful captures return X-Freebin-Captured: true and the configured response status, body, and content type. GET and HEAD captures have no stored body."
+    parameters:
+      - $ref: "#/components/parameters/BinId"
+      - name: path
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Capture path suffix; supports nested segments. Use /b/{binId} to capture at the root.
+    get:
+      tags:
+        - Capture
+      summary: Capture a GET request
+      operationId: captureGet
+      responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          description: Configured fallback or first matching rule response. Status and media type depend on bin configuration.
+          headers:
+            X-Freebin-Captured:
+              schema:
+                type: string
+                const: "true"
+            X-Freebin-Rule:
+              description: Present when a response rule matched.
+              schema:
+                type: string
+          content:
+            "*/*":
+              schema: {}
+    post:
+      tags:
+        - Capture
+      summary: Capture a POST request
+      operationId: capturePost
+      responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          description: Configured fallback or first matching rule response. Status and media type depend on bin configuration.
+          headers:
+            X-Freebin-Captured:
+              schema:
+                type: string
+                const: "true"
+            X-Freebin-Rule:
+              description: Present when a response rule matched.
+              schema:
+                type: string
+          content:
+            "*/*":
+              schema: {}
+      requestBody:
+        description: Raw captured body of any content type. Account captures allow up to 1 MiB; demo limits are deployment-configured (20 KiB by default). Gzip is retained in the application compressed-body encoding.
+        content:
+          "*/*":
+            schema: {}
+    put:
+      tags:
+        - Capture
+      summary: Capture a PUT request
+      operationId: capturePut
+      responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          description: Configured fallback or first matching rule response. Status and media type depend on bin configuration.
+          headers:
+            X-Freebin-Captured:
+              schema:
+                type: string
+                const: "true"
+            X-Freebin-Rule:
+              description: Present when a response rule matched.
+              schema:
+                type: string
+          content:
+            "*/*":
+              schema: {}
+      requestBody:
+        description: Raw captured body of any content type. Account captures allow up to 1 MiB; demo limits are deployment-configured (20 KiB by default). Gzip is retained in the application compressed-body encoding.
+        content:
+          "*/*":
+            schema: {}
+    patch:
+      tags:
+        - Capture
+      summary: Capture a PATCH request
+      operationId: capturePatch
+      responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          description: Configured fallback or first matching rule response. Status and media type depend on bin configuration.
+          headers:
+            X-Freebin-Captured:
+              schema:
+                type: string
+                const: "true"
+            X-Freebin-Rule:
+              description: Present when a response rule matched.
+              schema:
+                type: string
+          content:
+            "*/*":
+              schema: {}
+      requestBody:
+        description: Raw captured body of any content type. Account captures allow up to 1 MiB; demo limits are deployment-configured (20 KiB by default). Gzip is retained in the application compressed-body encoding.
+        content:
+          "*/*":
+            schema: {}
+    delete:
+      tags:
+        - Capture
+      summary: Capture a DELETE request
+      operationId: captureDelete
+      responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          description: Configured fallback or first matching rule response. Status and media type depend on bin configuration.
+          headers:
+            X-Freebin-Captured:
+              schema:
+                type: string
+                const: "true"
+            X-Freebin-Rule:
+              description: Present when a response rule matched.
+              schema:
+                type: string
+          content:
+            "*/*":
+              schema: {}
+      requestBody:
+        description: Raw captured body of any content type. Account captures allow up to 1 MiB; demo limits are deployment-configured (20 KiB by default). Gzip is retained in the application compressed-body encoding.
+        content:
+          "*/*":
+            schema: {}
+    options:
+      tags:
+        - Capture
+      summary: Capture an OPTIONS request
+      operationId: captureOptions
+      responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          description: Configured fallback or first matching rule response. Status and media type depend on bin configuration.
+          headers:
+            X-Freebin-Captured:
+              schema:
+                type: string
+                const: "true"
+            X-Freebin-Rule:
+              description: Present when a response rule matched.
+              schema:
+                type: string
+          content:
+            "*/*":
+              schema: {}
+      requestBody:
+        description: Raw captured body of any content type. Account captures allow up to 1 MiB; demo limits are deployment-configured (20 KiB by default). Gzip is retained in the application compressed-body encoding.
+        content:
+          "*/*":
+            schema: {}
+    head:
+      tags:
+        - Capture
+      summary: Capture a HEAD request
+      operationId: captureHead
+      responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          description: Configured fallback or first matching rule response. Status and media type depend on bin configuration.
+          headers:
+            X-Freebin-Captured:
+              schema:
+                type: string
+                const: "true"
+            X-Freebin-Rule:
+              description: Present when a response rule matched.
+              schema:
+                type: string
+          content:
+            "*/*":
+              schema: {}
+  /b/{binId}:
+    description: Capture at the bin root without a path suffix. Authentication and response behavior match the capture endpoint with a suffix.
+    parameters:
+      - $ref: "#/components/parameters/BinId"
+    get:
+      tags:
+        - Capture
+      summary: Capture a GET request
+      operationId: captureGetRoot
+      responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          description: Configured fallback or first matching rule response. Status and media type depend on bin configuration.
+          headers:
+            X-Freebin-Captured:
+              schema:
+                type: string
+                const: "true"
+            X-Freebin-Rule:
+              description: Present when a response rule matched.
+              schema:
+                type: string
+          content:
+            "*/*":
+              schema: {}
+    post:
+      tags:
+        - Capture
+      summary: Capture a POST request
+      operationId: capturePostRoot
+      responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          description: Configured fallback or first matching rule response. Status and media type depend on bin configuration.
+          headers:
+            X-Freebin-Captured:
+              schema:
+                type: string
+                const: "true"
+            X-Freebin-Rule:
+              description: Present when a response rule matched.
+              schema:
+                type: string
+          content:
+            "*/*":
+              schema: {}
+      requestBody:
+        description: Raw captured body of any content type. Account captures allow up to 1 MiB; demo limits are deployment-configured (20 KiB by default). Gzip is retained in the application compressed-body encoding.
+        content:
+          "*/*":
+            schema: {}
+    put:
+      tags:
+        - Capture
+      summary: Capture a PUT request
+      operationId: capturePutRoot
+      responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          description: Configured fallback or first matching rule response. Status and media type depend on bin configuration.
+          headers:
+            X-Freebin-Captured:
+              schema:
+                type: string
+                const: "true"
+            X-Freebin-Rule:
+              description: Present when a response rule matched.
+              schema:
+                type: string
+          content:
+            "*/*":
+              schema: {}
+      requestBody:
+        description: Raw captured body of any content type. Account captures allow up to 1 MiB; demo limits are deployment-configured (20 KiB by default). Gzip is retained in the application compressed-body encoding.
+        content:
+          "*/*":
+            schema: {}
+    patch:
+      tags:
+        - Capture
+      summary: Capture a PATCH request
+      operationId: capturePatchRoot
+      responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          description: Configured fallback or first matching rule response. Status and media type depend on bin configuration.
+          headers:
+            X-Freebin-Captured:
+              schema:
+                type: string
+                const: "true"
+            X-Freebin-Rule:
+              description: Present when a response rule matched.
+              schema:
+                type: string
+          content:
+            "*/*":
+              schema: {}
+      requestBody:
+        description: Raw captured body of any content type. Account captures allow up to 1 MiB; demo limits are deployment-configured (20 KiB by default). Gzip is retained in the application compressed-body encoding.
+        content:
+          "*/*":
+            schema: {}
+    delete:
+      tags:
+        - Capture
+      summary: Capture a DELETE request
+      operationId: captureDeleteRoot
+      responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          description: Configured fallback or first matching rule response. Status and media type depend on bin configuration.
+          headers:
+            X-Freebin-Captured:
+              schema:
+                type: string
+                const: "true"
+            X-Freebin-Rule:
+              description: Present when a response rule matched.
+              schema:
+                type: string
+          content:
+            "*/*":
+              schema: {}
+      requestBody:
+        description: Raw captured body of any content type. Account captures allow up to 1 MiB; demo limits are deployment-configured (20 KiB by default). Gzip is retained in the application compressed-body encoding.
+        content:
+          "*/*":
+            schema: {}
+    options:
+      tags:
+        - Capture
+      summary: Capture an OPTIONS request
+      operationId: captureOptionsRoot
+      responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          description: Configured fallback or first matching rule response. Status and media type depend on bin configuration.
+          headers:
+            X-Freebin-Captured:
+              schema:
+                type: string
+                const: "true"
+            X-Freebin-Rule:
+              description: Present when a response rule matched.
+              schema:
+                type: string
+          content:
+            "*/*":
+              schema: {}
+      requestBody:
+        description: Raw captured body of any content type. Account captures allow up to 1 MiB; demo limits are deployment-configured (20 KiB by default). Gzip is retained in the application compressed-body encoding.
+        content:
+          "*/*":
+            schema: {}
+    head:
+      tags:
+        - Capture
+      summary: Capture a HEAD request
+      operationId: captureHeadRoot
+      responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          description: Configured fallback or first matching rule response. Status and media type depend on bin configuration.
+          headers:
+            X-Freebin-Captured:
+              schema:
+                type: string
+                const: "true"
+            X-Freebin-Rule:
+              description: Present when a response rule matched.
+              schema:
+                type: string
+          content:
+            "*/*":
+              schema: {}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: freebin API key
+      description: "Use Authorization: Bearer <key>. An organization capture key authorizes captures for its organization. A personal key authorizes its owner's personal bins. The designated demo accepts its own capture key."
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: freebin_session
+    inspectorToken:
+      type: http
+      scheme: bearer
+      bearerFormat: Freebin anonymous inspector capability
+      description: "Anonymous bin owner capability in Authorization: Bearer <token>. Supported bin-management handlers also accept the bin-specific freebin_inspector_<binId> cookie issued by visiting inspectUrl. A token query parameter alone does not authenticate API requests."
+  parameters:
+    OrganizationId:
+      name: organizationId
+      in: query
+      description: Explicit Corridora organization workspace. Omit for Personal.
+      schema:
+        type: string
+        format: uuid
+    BinId:
+      name: binId
+      in: path
+      required: true
+      schema:
+        type: string
+    RequestId:
+      name: requestId
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+          description: Optional machine-readable error code.
+    User:
+      type: object
+      required: [id, email]
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+          format: email
+    PublicConfig:
+      type: object
+      required:
+        - rumScriptUrl
+        - rumAppName
+        - rumEndpoint
+        - rumConsent
+        - deploymentEnvironment
+        - appVersion
+        - signupsEnabled
+      properties:
+        rumScriptUrl:
+          type:
+            - string
+            - "null"
+          format: uri
+          description: Public browser RUM script URL.
+        rumAppName:
+          type: string
+          description: Browser telemetry service name parsed from the configured RUM script tag.
+        rumEndpoint:
+          type: string
+          format: uri
+          description: Browser OTLP collector base URL. Server OTLP headers are never returned.
+        rumConsent:
+          type: string
+          enum: [pending, granted, denied]
+          description: Consent attribute from the script configuration; Freebin additionally requires the visitor's saved analytics grant before loading or initializing RUM.
+        deploymentEnvironment:
+          type: string
+        appVersion:
+          type:
+            - string
+            - "null"
+        signupsEnabled:
+          type: boolean
+          deprecated: true
+          description: Legacy compatibility flag; Corridora manages signup and login policy.
+    ApiKey:
+      type: object
+      required: [id, name, prefix, createdAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        prefix:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: [string, "null"]
+          format: date-time
+    Account:
+      allOf:
+        - $ref: "#/components/schemas/User"
+        - type: object
+          properties:
+            storageLimitBytes:
+              type: integer
+            storageUsedBytes:
+              type: integer
+    AccountResponse:
+      type: object
+      required: [user, bins]
+      properties:
+        user:
+          oneOf:
+            - $ref: "#/components/schemas/Account"
+            - type: "null"
+        bins:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccountBin"
+        apiKeys:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiKey"
+        organizations:
+          type: array
+          items:
+            type: object
+            required: [id, name, role]
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              role:
+                type: string
+                enum: [member, tenant_admin]
+        organizationId:
+          type: [string, "null"]
+          format: uuid
+        canManage:
+          type: boolean
+    BinMoveReview:
+      type: object
+      required: [binId, organizationId, version, collaboratorCount, captureCount, replayCount, ruleCount, forwardingEnabled, publicSharingEnabled]
+      properties:
+        binId:
+          type: string
+        organizationId:
+          type: string
+          format: uuid
+        version:
+          type: string
+          pattern: "^[a-f0-9]{64}$"
+        collaboratorCount:
+          type: integer
+        captureCount:
+          type: integer
+        replayCount:
+          type: integer
+        ruleCount:
+          type: integer
+        forwardingEnabled:
+          type: boolean
+        publicSharingEnabled:
+          type: boolean
+    BinSummary:
+      type: object
+      required: [binId, name, createdAt]
+      properties:
+        binId:
+          type: string
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        interactionCount:
+          type: integer
+    Bin:
+      allOf:
+        - $ref: "#/components/schemas/BinSummary"
+        - type: object
+          properties:
+            responseStatus:
+              type: integer
+            responseBody:
+              type: string
+            responseContentType:
+              type: string
+            responseHeaders:
+              type: object
+              additionalProperties:
+                type: string
+            publicShareToken:
+              type: [string, "null"]
+            organizationId:
+              type: [string, "null"]
+              format: uuid
+            canManage:
+              type: boolean
+            forwardingEnabled:
+              type: boolean
+            forwardingUrl:
+              type: [string, "null"]
+            forwardingAuthHeaders:
+              type: array
+              items:
+                type: string
+              description: Credential-like request headers to retain. Authorization is always removed because it carries the Freebin API key.
+            forwardingConditions:
+              $ref: "#/components/schemas/ForwardingConditions"
+    CreateBinResponse:
+      type: object
+      required: [bin, inspectUrl]
+      properties:
+        bin:
+          allOf:
+            - $ref: "#/components/schemas/BinSummary"
+            - type: object
+              properties:
+                url:
+                  type: string
+                  format: uri
+        inspectUrl:
+          type: string
+          format: uri
+        token:
+          type: string
+          description: One-time anonymous inspector token; omitted for user-owned bins.
+    CapturedRequest:
+      type: object
+      required: [id, method, path, headers, query, timestamp, sizeBytes]
+      properties:
+        id:
+          type: string
+        method:
+          type: string
+        path:
+          type: string
+        query:
+          type: object
+          additionalProperties:
+            oneOf:
+              - type: string
+              - type: array
+                items:
+                  type: string
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+        body:
+          type:
+            - string
+            - "null"
+          description: Null for captures without a body (including GET and HEAD). Private gzip captures use freebin:base64:<encoded bytes>; public-demo compressed bodies are redacted. Credential-like JSON and form fields are redacted before storage.
+        contentType:
+          type: [string, "null"]
+        remoteAddress:
+          type: [string, "null"]
+        timestamp:
+          type: string
+          format: date-time
+        sizeBytes:
+          type: integer
+        publicShareToken:
+          type: [string, "null"]
+        forwardStatus:
+          type: [string, "null"]
+          enum: [pending, delivered, failed, null]
+        forwardStatusCode:
+          type: [integer, "null"]
+        forwardError:
+          type: [string, "null"]
+        forwardedAt:
+          type: [string, "null"]
+          format: date-time
+        forwardDurationMs:
+          type: [integer, "null"]
+        matchedRuleId:
+          type: [string, "null"]
+        matchedRuleName:
+          type: [string, "null"]
+        matchedRuleRevision:
+          type: [integer, "null"]
+    ReplayAttempt:
+      type: object
+      required:
+        [
+          id,
+          operation,
+          targetUrl,
+          method,
+          path,
+          query,
+          headers,
+          durationMs,
+          sizeBytes,
+          createdAt,
+        ]
+      properties:
+        id: { type: string }
+        operation: { type: string, enum: [replay, forward] }
+        targetUrl: { type: string, format: uri }
+        method: { type: string }
+        path: { type: string }
+        query: { type: object, additionalProperties: true }
+        headers: { type: object, additionalProperties: { type: string } }
+        body: { type: [string, "null"] }
+        responseStatus: { type: [integer, "null"] }
+        responseStatusText: { type: [string, "null"] }
+        error: { type: [string, "null"] }
+        durationMs: { type: integer }
+        sizeBytes: { type: integer }
+        createdAt: { type: string, format: date-time }
+    ForwardAttempt:
+      type: object
+      required: [id, attemptNumber, status, startedAt]
+      properties:
+        id: { type: string }
+        attemptNumber: { type: integer, minimum: 1 }
+        targetUrl:
+          type: [string, "null"]
+          format: uri
+          description: Null only for records backfilled from before destination history was retained.
+        status: { type: string, enum: [pending, delivered, failed] }
+        responseStatus: { type: [integer, "null"] }
+        error: { type: [string, "null"] }
+        durationMs: { type: [integer, "null"] }
+        startedAt: { type: string, format: date-time }
+        completedAt: { type: [string, "null"], format: date-time }
+    AuditEvent:
+      type: object
+      required: [id, actorType, action, targetType, metadata, createdAt]
+      properties:
+        id: { type: string }
+        actorEmail: { type: [string, "null"], format: email }
+        actorType: { type: string, enum: [session, api_key, inspector] }
+        action: { type: string }
+        targetType: { type: string }
+        targetId: { type: [string, "null"] }
+        metadata: { type: object, additionalProperties: true }
+        createdAt: { type: string, format: date-time }
+    RuleCondition:
+      $ref: ./schemas/bin-config.v1.json#/$defs/condition
+    ResponseRuleInput:
+      type: object
+      required:
+        - name
+        - conditions
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          minLength: 1
+          pattern: \S
+          description: Trimmed name, 1–80 UTF-8 bytes.
+        enabled:
+          type: boolean
+          default: true
+        conditions:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/RuleCondition"
+        responseStatus:
+          type: integer
+          minimum: 200
+          maximum: 599
+          default: 200
+        responseBody:
+          type: string
+          maxLength: 20480
+          default: ""
+          description: Limited to 20 KiB of UTF-8 bytes.
+        responseContentType:
+          type: string
+          maxLength: 500
+          default: text/plain; charset=utf-8
+          description: Limited to 500 UTF-8 bytes and must be a valid HTTP header value.
+        responseHeaders:
+          type: object
+          maxProperties: 20
+          additionalProperties:
+            type: string
+            maxLength: 500
+          propertyNames:
+            pattern: ^[!#$%&'*+.^_`|~0-9A-Za-z-]+$
+            not:
+              pattern: ^\s*(?:[sS][eE][tT]-[cC][oO][oO][kK][iI][eE]|[cC][oO][nN][tT][eE][nN][tT]-[lL][eE][nN][gG][tT][hH]|[tT][rR][aA][nN][sS][fF][eE][rR]-[eE][nN][cC][oO][dD][iI][nN][gG]|[cC][oO][nN][nN][eE][cC][tT][iI][oO][nN]|[uU][pP][gG][rR][aA][dD][eE])\s*$
+          description: At most 20 headers and 4 KiB for the JSON-serialized map. Each value is limited to 500 UTF-8 bytes and must be a valid HTTP header value. Prohibited names match fallback response headers.
+          default: {}
+        responseDelayMs:
+          type: integer
+          minimum: 0
+          maximum: 5000
+          default: 0
+      description: Create input. Name and conditions are required; omitted response fields use defaults. Names and other textual limits are enforced in UTF-8 bytes.
+    ForwardingConditions:
+      type: array
+      maxItems: 5
+      default: []
+      description: All conditions must match for automatic forwarding. An empty list forwards every new capture. Conditions share response-rule matching semantics; query/header/body require a key, header names are case-insensitive, JSON fields use dot notation, and authorization/proxy-authorization/cookie headers cannot be inspected. Keys and values are limited to 500 UTF-8 bytes. Compressed bodies cannot match body conditions. Manual replay and bulk forwarding bypass these conditions.
+      items:
+        $ref: "#/components/schemas/RuleCondition"
+    ResponseRule:
+      allOf:
+        - $ref: "#/components/schemas/ResponseRuleInput"
+        - type: object
+          required:
+            - id
+            - priority
+            - revision
+            - createdAt
+            - updatedAt
+            - name
+            - enabled
+            - conditions
+            - responseStatus
+            - responseBody
+            - responseContentType
+            - responseHeaders
+            - responseDelayMs
+          properties:
+            id:
+              type: string
+            priority:
+              type: integer
+            revision:
+              type: integer
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+    RuleTestRequest:
+      type: object
+      properties:
+        method: { type: string }
+        path: { type: string }
+        query:
+          type: object
+          additionalProperties:
+            oneOf:
+              - type: string
+              - type: array
+                items: { type: string }
+        headers:
+          type: object
+          additionalProperties: { type: string }
+        body: { type: [string, "null"] }
+        contentType: { type: string }
+    PortableBinConfiguration:
+      $ref: ./schemas/bin-config.v1.json
+    ResponseConfiguration:
+      type: object
+      properties:
+        responseStatus:
+          type: integer
+          minimum: 100
+          maximum: 599
+        responseBody:
+          type: string
+          maxLength: 500
+          description: Limited to 500 UTF-8 bytes; maxLength is an additional character-count hint.
+        responseContentType:
+          type: string
+          maxLength: 500
+          description: Limited to 500 UTF-8 bytes; maxLength is an additional character-count hint.
+        responseHeaders:
+          type: object
+          maxProperties: 20
+          additionalProperties:
+            type: string
+          description: After filtering prohibited response headers, at most 20 entries are retained; the serialized map is limited to 500 UTF-8 bytes.
+        forwardingEnabled:
+          type: boolean
+        forwardingUrl:
+          type:
+            - string
+            - "null"
+          maxLength: 2000
+          description: Null or an empty string clears the destination while forwarding is disabled. Enabling forwarding requires an allowlisted HTTPS URL without embedded credentials. The URL is limited to 2,000 UTF-8 bytes.
+        forwardingAuthHeaders:
+          type: array
+          maxItems: 10
+          uniqueItems: true
+          items:
+            type: string
+            pattern: ^[!#$%&'*+.^_`|~0-9A-Za-z-]+$
+            not:
+              pattern: ^\s*(?:[hH][oO][sS][tT]|[aA][uU][tT][hH][oO][rR][iI][zZ][aA][tT][iI][oO][nN]|[cC][oO][nN][tT][eE][nN][tT]-[lL][eE][nN][gG][tT][hH]|[tT][rR][aA][nN][sS][fF][eE][rR]-[eE][nN][cC][oO][dD][iI][nN][gG]|[cC][oO][nN][nN][eE][cC][tT][iI][oO][nN]|[kK][eE][eE][pP]-[aA][lL][iI][vV][eE]|[pP][rR][oO][xX][yY]-[aA][uU][tT][hH][eE][nN][tT][iI][cC][aA][tT][eE]|[pP][rR][oO][xX][yY]-[aA][uU][tT][hH][oO][rR][iI][zZ][aA][tT][iI][oO][nN]|[tT][eE]|[tT][rR][aA][iI][lL][eE][rR]|[uU][pP][gG][rR][aA][dD][eE]|[cC][fF]-[rR][aA][yY]|[cC][fF]-[cC][oO][nN][nN][eE][cC][tT][iI][nN][gG]-[iI][pP]|[xX]-[fF][oO][rR][wW][aA][rR][dD][eE][dD]-[fF][oO][rR]|[tT][rR][aA][cC][eE][pP][aA][rR][eE][nN][tT]|[tT][rR][aA][cC][eE][sS][tT][aA][tT][eE]|[bB][aA][gG][gG][aA][gG][eE])\s*$
+          description: Names are trimmed, lowercased, and deduplicated. Freebin authorization, hop-by-hop, selected source-address, and tracing headers cannot be retained; other sensitive headers are retained only when listed here.
+        forwardingConditions:
+          $ref: "#/components/schemas/ForwardingConditions"
+    ShareInput:
+      type: object
+      required: [public]
+      properties:
+        public:
+          type: boolean
+    ShareResponse:
+      type: object
+      properties:
+        public:
+          type: boolean
+        shareUrl:
+          type: [string, "null"]
+          format: uri
+    AccountBin:
+      allOf:
+        - $ref: "#/components/schemas/BinSummary"
+        - type: object
+          required:
+            - publicShareToken
+            - ownerEmail
+            - isOwner
+            - permissions
+          properties:
+            publicShareToken:
+              type:
+                - string
+                - "null"
+            ownerEmail:
+              type: [string, "null"]
+              format: email
+            organizationId:
+              type: string
+              format: uuid
+            isOwner:
+              type: integer
+              enum:
+                - 0
+                - 1
+            permissions:
+              type:
+                - string
+                - "null"
+              description: JSON-serialized permission map for shared bins; null for owners.
+    ResponseRuleUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          minLength: 1
+          pattern: \S
+          description: Trimmed name, 1–80 UTF-8 bytes.
+        enabled:
+          type: boolean
+        conditions:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/RuleCondition"
+        responseStatus:
+          type: integer
+          minimum: 200
+          maximum: 599
+        responseBody:
+          type: string
+          maxLength: 20480
+          description: Limited to 20 KiB of UTF-8 bytes.
+        responseContentType:
+          type: string
+          maxLength: 500
+          description: Limited to 500 UTF-8 bytes and must be a valid HTTP header value.
+        responseHeaders:
+          type: object
+          maxProperties: 20
+          additionalProperties:
+            type: string
+            maxLength: 500
+          propertyNames:
+            pattern: ^[!#$%&'*+.^_`|~0-9A-Za-z-]+$
+            not:
+              pattern: ^\s*(?:[sS][eE][tT]-[cC][oO][oO][kK][iI][eE]|[cC][oO][nN][tT][eE][nN][tT]-[lL][eE][nN][gG][tT][hH]|[tT][rR][aA][nN][sS][fF][eE][rR]-[eE][nN][cC][oO][dD][iI][nN][gG]|[cC][oO][nN][nN][eE][cC][tT][iI][oO][nN]|[uU][pP][gG][rR][aA][dD][eE])\s*$
+          description: At most 20 headers and 4 KiB for the JSON-serialized map. Each value is limited to 500 UTF-8 bytes and must be a valid HTTP header value. Prohibited names match fallback response headers.
+        responseDelayMs:
+          type: integer
+          minimum: 0
+          maximum: 5000
+      description: Partial update. Omitted fields preserve the current rule; sending enabled alone is valid.
+    RuleLimits:
+      type: object
+      required:
+        - enabledPerBin
+        - totalPerBin
+        - enabledPerAccount
+        - totalPerAccount
+        - conditions
+        - serializedBytes
+        - responseBodyBytes
+        - responseHeadersBytes
+        - delayMs
+      properties:
+        enabledPerBin:
+          type: integer
+          const: 5
+        totalPerBin:
+          type: integer
+          const: 10
+        enabledPerAccount:
+          type: integer
+          const: 25
+        totalPerAccount:
+          type: integer
+          const: 50
+        conditions:
+          type: integer
+          const: 5
+        serializedBytes:
+          type: integer
+          const: 8192
+        responseBodyBytes:
+          type: integer
+          const: 20480
+        responseHeadersBytes:
+          type: integer
+          const: 4096
+        delayMs:
+          type: integer
+          const: 5000
+    ReplayInput:
+      type: object
+      properties:
+        url:
+          type: string
+          description: Required and validated as an HTTPS URL for replay; ignored when operation is forward.
+        method:
+          type: string
+          maxLength: 32
+          pattern: ^[!#$%&'*+.^_`|~0-9A-Za-z-]+$
+        path:
+          type: string
+          maxLength: 2000
+          pattern: ^/
+          description: Starts with /; limited to 2,000 UTF-8 bytes.
+        query:
+          type: object
+          additionalProperties:
+            oneOf:
+              - type: string
+                maxLength: 500
+              - type: array
+                items:
+                  type: string
+                  maxLength: 500
+          propertyNames:
+            maxLength: 500
+          description: Keys and each value are limited to 500 UTF-8 bytes.
+        headers:
+          type: object
+          maxProperties: 50
+          additionalProperties:
+            type: string
+          description: At most 50 input entries and 16 KiB for the serialized outbound header map. Freebin authorization, hop-by-hop, and tracing headers are stripped.
+        body:
+          type:
+            - string
+            - "null"
+          maxLength: 1048576
+          description: Limited to 1 MiB of UTF-8 bytes; null removes the body. Omitted fields reuse the captured request.
+        operation:
+          type: string
+          enum:
+            - replay
+            - forward
+          default: replay
+          description: Forward uses the bin's configured automatic-forwarding destination and header allowlist; url is ignored. Manual forwarding does not apply automatic-forwarding conditions and supports the same request edits as replay.
+      allOf:
+        - if:
+            properties:
+              operation:
+                const: forward
+            required:
+              - operation
+          then: {}
+          else:
+            required:
+              - url
+            properties:
+              url:
+                format: uri
+                pattern: ^[Hh][Tt][Tt][Pp][Ss]://
+    ReplayResult:
+      type: object
+      required:
+        - ok
+        - status
+        - statusText
+        - error
+        - attempt
+      properties:
+        ok:
+          type: boolean
+        status:
+          type:
+            - integer
+            - "null"
+        statusText:
+          type:
+            - string
+            - "null"
+        error:
+          type:
+            - string
+            - "null"
+        attempt:
+          allOf:
+            - $ref: "#/components/schemas/ReplayAttempt"
+            - type: object
+              required:
+                - retained
+              properties:
+                retained:
+                  type: boolean
+    ExportBin:
+      type: object
+      required:
+        - id
+        - name
+        - createdAt
+        - forwardingEnabled
+        - forwardingUrl
+        - forwardingAuthHeaders
+        - forwardingConditions
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        forwardingEnabled:
+          type: boolean
+        forwardingUrl:
+          type:
+            - string
+            - "null"
+        forwardingAuthHeaders:
+          type: array
+          items:
+            type: string
+        forwardingConditions:
+          $ref: "#/components/schemas/ForwardingConditions"
+    ExportResponseRule:
+      allOf:
+        - $ref: "#/components/schemas/ResponseRuleInput"
+        - type: object
+          required:
+            - id
+            - enabled
+            - priority
+            - revision
+            - responseStatus
+            - responseBody
+            - responseContentType
+            - responseHeaders
+            - responseDelayMs
+          properties:
+            id:
+              type: string
+            enabled:
+              type: boolean
+            priority:
+              type: integer
+            revision:
+              type: integer
+            responseStatus:
+              type: integer
+            responseBody:
+              type: string
+            responseContentType:
+              type: string
+            responseHeaders:
+              type: object
+              maxProperties: 20
+              additionalProperties:
+                type: string
+                maxLength: 500
+              propertyNames:
+                pattern: ^[!#$%&'*+.^_`|~0-9A-Za-z-]+$
+                not:
+                  pattern: ^\s*(?:[sS][eE][tT]-[cC][oO][oO][kK][iI][eE]|[cC][oO][nN][tT][eE][nN][tT]-[lL][eE][nN][gG][tT][hH]|[tT][rR][aA][nN][sS][fF][eE][rR]-[eE][nN][cC][oO][dD][iI][nN][gG]|[cC][oO][nN][nN][eE][cC][tT][iI][oO][nN]|[uU][pP][gG][rR][aA][dD][eE])\s*$
+              description: At most 20 headers and 4 KiB for the JSON-serialized map. Each value is limited to 500 UTF-8 bytes and must be a valid HTTP header value. Prohibited names match fallback response headers.
+            responseDelayMs:
+              type: integer
+    ExportReplayAttempt:
+      allOf:
+        - $ref: "#/components/schemas/ReplayAttempt"
+        - type: object
+          required:
+            - requestId
+          properties:
+            requestId:
+              type: string
+    ExportForwardAttempt:
+      allOf:
+        - $ref: "#/components/schemas/ForwardAttempt"
+        - type: object
+          required:
+            - requestId
+          properties:
+            requestId:
+              type: string
+    BinPermissions:
+      type: object
+      additionalProperties: false
+      properties:
+        bin.view:
+          type: boolean
+        bin.edit:
+          type: boolean
+        requests.view:
+          type: boolean
+        requests.delete:
+          type: boolean
+        exports.view:
+          type: boolean
+        exports.edit:
+          type: boolean
+        replay.view:
+          type: boolean
+        replay.edit:
+          type: boolean
+        replay.delete:
+          type: boolean
+        forwarding.view:
+          type: boolean
+        forwarding.edit:
+          type: boolean
+        forwarding.delete:
+          type: boolean
+        rules.view:
+          type: boolean
+        rules.edit:
+          type: boolean
+        rules.delete:
+          type: boolean
+        config.view:
+          type: boolean
+        config.edit:
+          type: boolean
+        sharing.view:
+          type: boolean
+        sharing.edit:
+          type: boolean
+        sharing.delete:
+          type: boolean
+        collaborators.view:
+          type: boolean
+        audit.view:
+          type: boolean
+      description: Supported collaborator permissions. Invitations require at least one supported permission set to true; other entries are ignored by the server.
+    Collaborator:
+      type: object
+      required:
+        - id
+        - email
+        - permissions
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+          format: email
+        permissions:
+          $ref: "#/components/schemas/BinPermissions"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+  responses:
+    CorridoraLoginRequired:
+      description: Local credentials are disabled; continue with Corridora from the Freebin account page.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error, loginUrl]
+            properties:
+              error:
+                type: string
+              loginUrl:
+                type: string
+                const: /account
+    Ok:
+      description: Operation completed
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              ok:
+                type: boolean
+                const: true
+    Share:
+      description: Current public-link state
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ShareResponse"
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unauthorized:
+      description: Authentication required or supplied credentials are invalid.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: Access denied or the request violates the same-origin mutation policy.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    RateLimited:
+      description: Service limit exceeded
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+          description: Present when the handler supplies a retry delay; not all rate-limit responses include this header.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: Resource already exists or an account limit was reached
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unavailable:
+      description: A required service or configuration is unavailable
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    PayloadTooLarge:
+      description: Request body exceeds the applicable account or demo limit.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"

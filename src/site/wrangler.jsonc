@@ -1,0 +1,62 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "freebin-local",
+  "compatibility_date": "2026-10-26",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "not_found_handling": "none",
+    "binding": "ASSETS",
+    "run_worker_first": ["!/freebin/_app/*", "!/_app/*", "/b/*", "/freebin/b/*"],
+  },
+  "keep_vars": true,
+  "version_metadata": {
+    "binding": "CF_VERSION_METADATA",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "freebin-db",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "OAUTH_KV",
+    },
+  ],
+  "vars": {
+    "CORRIDORA_DASHBOARD_URL": "https://app.corridora.ai",
+    "CORRIDORA_API_URL": "https://api.corridora.ai",
+    "SIGNUPS_ENABLED": "true",
+    "FREEBIN_DOCS_URL": "",
+    "DEPLOYMENT_ENVIRONMENT": "local",
+    "CLOUDFLARE_DEPLOYMENTS_URL": "",
+    "DEMO_BIN_ID": "demo-public",
+    // Intentionally public and restricted to capture in DEMO_BIN_ID. Not an account key.
+    "DEMO_API_KEY": "freebin-public-demo",
+    "RATE_LIMIT_SALT": "local-development-only-change-before-deployment",
+    "ADMIN_EMAILS": "",
+    "RUM_SCRIPT_URL": "",
+    "RUM_APP_NAME": "freebin-web",
+    "RUM_SCRIPT_TAG": "",
+    "EXPERIMENT_ROUTER_TRUSTED": "false",
+    "OTEL_EXPORTER_OTLP_ENDPOINT": "",
+    "OTEL_SERVICE_NAME": "freebin",
+    "OTEL_EXPORTER_OTLP_HEADERS": "",
+    "OTEL_SERVER_KEY": "",
+    "REPLAY_ALLOWED_ORIGINS": "",
+    "DEMO_RATE_LIMIT_RPS": "1",
+    "DEMO_BODY_LIMIT_BYTES": "20480",
+    "DEMO_STORAGE_LIMIT_BYTES": "1048576",
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false,
+    },
+    "traces": {
+      "enabled": true,
+    },
+  },
+}

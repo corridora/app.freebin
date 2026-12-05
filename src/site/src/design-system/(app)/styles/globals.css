@@ -1,0 +1,376 @@
+@import "./themes.css";
+
+:root {
+  --font-size-base: 13pt;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-base);
+  color: var(--ink);
+  background: var(--bg);
+  font-synthesis: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+:where(button, input, select, textarea) {
+  color: var(--ink);
+  background-color: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-md);
+}
+
+:where(button) {
+  border-color: var(--line-strong);
+  font-weight: 500;
+}
+
+:where(button:hover:not(:disabled)) {
+  background-color: var(--button-hover-bg);
+}
+
+:where(input, textarea)::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+:where(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--link);
+}
+
+:where(button, input, select, textarea, summary, a):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+::selection {
+  color: var(--selected-ink);
+  background: var(--selected);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 500;
+}
+
+select,
+option {
+  font-family: var(--font-sans);
+  font-weight: 400;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+}
+
+.shell {
+  width: min(1180px, calc(100% - 40px));
+  margin: 0 auto;
+}
+
+code,
+pre,
+kbd,
+samp,
+.code,
+.mono {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+}
+
+.nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 26px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-weight: 700;
+  font-size: 1rem;
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 4px;
+  background: var(--signal);
+  border-radius: var(--radius-md);
+  box-shadow: var(--button-shadow);
+}
+
+.brand-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.nav-links {
+  display: flex;
+  gap: 28px;
+  align-items: center;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.nav-links a {
+  text-decoration: none;
+}
+
+.github {
+  padding: 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 70px;
+  align-items: center;
+  padding: 88px 0 74px;
+}
+
+.eyebrow {
+  font: 500 1rem var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+  margin: 0 0 22px;
+}
+
+h1 {
+  font-size: clamp(54px, 7vw, 94px);
+  letter-spacing: -0.065em;
+  line-height: 0.94;
+  margin: 0;
+  max-width: 740px;
+}
+
+h1 em {
+  font-style: normal;
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: var(--signal);
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.08em;
+}
+
+.lede {
+  font-size: 1rem;
+  line-height: 1.6;
+  max-width: 590px;
+  color: var(--muted);
+  margin: 28px 0 34px;
+}
+
+.create {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.create input {
+  min-width: 0;
+  flex: 1;
+  padding: 15px 17px;
+  border: 1px solid var(--control-border);
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  outline: none;
+}
+
+.create .terms-check {
+  flex-basis: 100%;
+}
+
+.create .terms-check input {
+  flex: none;
+  width: auto;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.create input:focus {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent);
+}
+
+.primary {
+  border: 1px solid var(--button-primary-bg);
+  border-radius: var(--radius-md);
+  padding: 15px 20px;
+  color: var(--button-primary-ink);
+  background: var(--button-primary-bg);
+  font-weight: 500;
+  box-shadow: var(--button-shadow);
+}
+
+.primary:hover {
+  background: var(--button-primary-hover-bg);
+  border-color: var(--button-primary-hover-bg);
+}
+
+.fine {
+  font: 1rem var(--font-mono);
+  color: var(--muted);
+  margin-top: 16px;
+}
+
+.terminal {
+  background: var(--code-bg);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  box-shadow: 0 0 0 1px var(--line-strong), var(--shadow-lg);
+  color: var(--code-ink);
+}
+
+.terminal-top {
+  display: flex;
+  gap: 7px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
+.dot:nth-child(2) {
+  background: var(--warning);
+}
+
+.dot:nth-child(3) {
+  background: var(--success);
+}
+
+.code {
+  padding: 23px 8px 10px;
+  font: 1rem/1.8 var(--font-mono);
+  overflow: hidden;
+}
+
+.dim {
+  color: var(--muted);
+}
+
+.green {
+  color: var(--success);
+}
+
+.orange {
+  color: var(--info);
+}
+
+.features {
+  border-top: 1px solid var(--line);
+  padding: 56px 0 76px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.feature {
+  padding: 26px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+}
+
+.feature-num {
+  font: 1rem var(--font-mono);
+  color: var(--accent);
+}
+
+.feature h2 {
+  font-size: 1rem;
+  margin: 35px 0 10px;
+}
+
+.feature p {
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 0;
+  font-size: 1rem;
+}
+
+.loading {
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.error {
+  color: var(--danger);
+  font-size: 1rem;
+  margin: 12px 0 0;
+}
+
+@media (max-width: 800px) {
+  .hero {
+    grid-template-columns: 1fr;
+    padding-top: 58px;
+  }
+
+  .terminal {
+    max-width: 560px;
+  }
+
+  .features {
+    grid-template-columns: 1fr;
+  }
+
+  .nav-links a:not(.github) {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .shell {
+    width: min(100% - 24px, 1180px);
+  }
+
+  .create {
+    flex-direction: column;
+  }
+
+  h1 {
+    font-size: 52px;
+  }
+
+  .hero {
+    gap: 50px;
+  }
+}

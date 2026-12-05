@@ -1,0 +1,11 @@
+{
+  "worker": "freebin-org",
+  "zone": "corridora.ai",
+  "basePath": "/freebin",
+  "patterns": [
+    "corridora.ai/freebin*",
+    "www.corridora.ai/freebin*",
+    "corridora.ai/.well-known/oauth*",
+    "www.corridora.ai/.well-known/oauth*"
+  ]
+}

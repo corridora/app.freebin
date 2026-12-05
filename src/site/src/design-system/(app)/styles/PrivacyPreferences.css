@@ -1,0 +1,47 @@
+.privacy-preferences {
+  position: fixed;
+  z-index: 1000;
+  inset: auto 20px 20px;
+  max-width: 900px;
+  margin-inline: auto;
+  padding: 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 18%);
+}
+.privacy-preferences h2 {
+  margin: 0 0 10px;
+  font-size: 1.2rem;
+}
+.privacy-preferences p {
+  margin: 8px 0;
+  line-height: 1.55;
+}
+.privacy-preferences-status {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.privacy-preferences-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.privacy-preferences-actions button {
+  padding: 10px 14px;
+  background: var(--surface);
+}
+@media (max-width: 600px) {
+  .privacy-preferences {
+    inset-inline: 10px;
+    bottom: 10px;
+    max-height: calc(100dvh - 20px);
+    overflow: auto;
+    padding: 16px;
+  }
+  .privacy-preferences-actions button {
+    flex: 1;
+  }
+}

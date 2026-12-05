@@ -1,0 +1,50 @@
+[data-view="RequestBody"] .body-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 28px 0 9px;
+}
+[data-view="RequestBody"] .body-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+[data-view="RequestBody"] h2 {
+  margin: 0;
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+[data-view="RequestBody"] button {
+  border: 1px solid var(--control-border);
+  background: var(--surface);
+  padding: 6px 9px;
+  border-radius: var(--radius-md);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+[data-view="RequestBody"] button:disabled {
+  opacity: 0.6;
+}
+[data-view="RequestBody"] pre {
+  font: 1rem/1.7 var(--font-mono);
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--code-bg);
+  color: var(--code-ink);
+  overflow: auto;
+  margin: 0;
+  max-height: 300px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+[data-view="RequestBody"] .body-error {
+  margin: 0 0 8px;
+  color: var(--danger);
+  font-size: 1rem;
+}

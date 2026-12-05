@@ -1,0 +1,12 @@
+{
+  "mode": "hard",
+  "primary": "LCP",
+  "control": "http://localhost:8788",
+  "candidate": "http://localhost:8789",
+  "browser": "chrome",
+  "runs": 15,
+  "settleMs": 5000,
+  "allowUnavailableINP": true,
+  "profile": { "width": 390, "height": 844, "cpuThrottle": 4 },
+  "routes": [{ "path": "/demo", "stratum": "/demo|390x844|chrome|cold" }]
+}

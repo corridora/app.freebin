@@ -1,0 +1,22 @@
+# Dependencies and local environment values
+/node_modules/
+.env*
+!.env.example
+.dev.vars*
+!.dev.vars.example
+
+# Generated SvelteKit and Cloudflare output
+/dist/
+/worker-configuration.d.ts
+/.wrangler/
+/.cloudflare/
+*.tsbuildinfo
+
+# Browser evidence and reports
+/artifacts/
+/playwright-report/
+/test-results/
+/coverage/
+
+
+.svelte-kit/

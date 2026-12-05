@@ -1,0 +1,51 @@
+.product-brand {
+  display: inline-grid;
+  justify-items: end;
+  gap: 4px;
+  color: var(--ink);
+}
+.product-brand-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  line-height: 1;
+}
+.product-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: var(--signal);
+}
+.product-brand-mark img {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+.product-brand-byline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1;
+}
+.product-brand-corridora {
+  display: block;
+  width: 72px;
+  height: auto;
+  color: var(--ink);
+}
+.product-brand-accent {
+  stroke: #e5a800;
+}
+:root[data-theme="dark"] .product-brand-accent {
+  stroke: var(--signal);
+}

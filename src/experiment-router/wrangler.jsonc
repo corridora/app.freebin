@@ -1,0 +1,17 @@
+{
+  "$schema": "../site/node_modules/wrangler/config-schema.json",
+  "name": "freebin-experiment-router",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-10-07",
+  "workers_dev": false,
+  "services": [
+    { "binding": "CONTROL", "service": "freebin-control" },
+    { "binding": "CANDIDATE", "service": "freebin-candidate" },
+  ],
+  "vars": {
+    "EXPERIMENT_ID": "",
+    "CANDIDATE_PERCENT": "0",
+    "EXPERIMENT_END": "",
+  },
+  "observability": { "enabled": true },
+}
