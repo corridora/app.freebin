@@ -1,0 +1,10 @@
+.gitignore
+.vscodeignore
+src/**
+out/test/**
+out/**/*.map
+scripts/**
+tsconfig.json
+tsconfig.webview.json
+vite.config.mts
+resources/fonts/*.woff2
