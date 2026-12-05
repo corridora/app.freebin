@@ -1,4 +1,8 @@
 import { expect, test } from "@playwright/test";
+import {
+  mockAccountData,
+  navigateToAccountFixture,
+} from "./helpers/ui-fixtures";
 
 test("profile header truncates inline details and switches workspace and theme", async ({
   page,
@@ -13,28 +17,26 @@ test("profile header truncates inline details and switches workspace and theme",
     email,
     profileHref: "https://app.corridora.ai/settings",
   };
-  await page.route("**/api/ui/layout", (route) =>
-    route.fulfill({
-      json: {
-        headerUser: user,
-        headerBins: [],
-        headerOrganizations: [{ id: organizationId, name: organizationName }],
-      },
+  await mockAccountData(
+    page,
+    () => ({
+      headerUser: user,
+      headerBins: [],
+      headerOrganizations: [{ id: organizationId, name: organizationName }],
+    }),
+    () => ({
+      user,
+      bins: [],
+      apiKeys: [],
+      organizations: [],
+      organizationId: null,
+      canManage: true,
     }),
   );
-  await page.route("**/api/ui/page?path=*", (route) =>
-    route.fulfill({
-      json: {
-        user,
-        bins: [],
-        apiKeys: [],
-        organizations: [],
-        organizationId: null,
-        canManage: true,
-      },
-    }),
+  await navigateToAccountFixture(
+    page,
+    `/account?organizationId=${organizationId}`,
   );
-  await page.goto(`/account?organizationId=${organizationId}`);
   await page
     .getByRole("button", { name: "Essential only", exact: true })
     .click();
@@ -75,11 +77,9 @@ test("profile header truncates inline details and switches workspace and theme",
   }
   await summary.click();
   await expect(tooltip).toHaveCount(0);
-  const organizationField = menu
-    .locator("label")
-    .filter({
-      has: page.getByRole("combobox", { name: "Organization", exact: true }),
-    });
+  const organizationField = menu.locator("label").filter({
+    has: page.getByRole("combobox", { name: "Organization", exact: true }),
+  });
   const alignment = await organizationField
     .locator("span, select")
     .evaluateAll((nodes) =>
@@ -105,6 +105,9 @@ test("profile header truncates inline details and switches workspace and theme",
     .selectOption("");
   await expect(page).toHaveURL(/\/account$/);
   await expect(summary).toContainText("Personal workspace");
-  await page.reload();
+  await navigateToAccountFixture(
+    page,
+    new URL(page.url()).pathname + new URL(page.url()).search,
+  );
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });

@@ -1,4 +1,8 @@
 import { test, expect } from "@playwright/test";
+import {
+  mockAccountData,
+  navigateToAccountFixture,
+} from "./helpers/ui-fixtures";
 
 test("workspace selection scopes bins and keys, and a bin move requires review and confirmation", async ({
   page,
@@ -66,19 +70,11 @@ test("workspace selection scopes bins and keys, and a bin move requires review a
       siteOrigin: "http://localhost",
     };
   }
-  await page.route("**/api/ui/layout", (route) =>
-    route.fulfill({ json: { headerUser: user, headerBins: [] } }),
+  await mockAccountData(
+    page,
+    () => ({ headerUser: user, headerBins: [] }),
+    (url) => workspace(url.searchParams.get("organizationId")),
   );
-  await page.route("**/api/ui/page?path=*", (route) => {
-    const url = new URL(route.request().url());
-    const current = new URL(
-      url.searchParams.get("path") ?? "/account",
-      url.origin,
-    );
-    return route.fulfill({
-      json: workspace(current.searchParams.get("organizationId")),
-    });
-  });
   await page.route("**/api/me?organizationId=*", (route) =>
     route.fulfill({
       json: workspace(
@@ -120,7 +116,7 @@ test("workspace selection scopes bins and keys, and a bin move requires review a
   });
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/account");
+  await navigateToAccountFixture(page);
   const chooser = page.getByRole("combobox", {
     name: "Workspace",
     exact: true,

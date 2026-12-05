@@ -42,6 +42,9 @@ test("public styling, SPA navigation, and mobile layout", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
+  await page
+    .getByRole("button", { name: "Essential only", exact: true })
+    .click();
   await expect(
     page.getByRole("heading", { name: /See exactly\s*what arrived\./ }),
   ).toBeVisible();
@@ -118,10 +121,15 @@ test("public styling, SPA navigation, and mobile layout", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(mobileMenu).toBeFocused();
   await expect(mobileMenu).toHaveAttribute("aria-expanded", "false");
+  const outsideMenu = page.getByRole("heading", {
+    name: "Work with the full request.",
+  });
+  await outsideMenu.evaluate((heading) =>
+    heading.scrollIntoView({ block: "center" }),
+  );
   await mobileMenu.click();
-  await page
-    .getByRole("heading", { name: /See exactly\s*what arrived\./ })
-    .click();
+  await expect(mobileDocs).toBeVisible();
+  await outsideMenu.click();
   await expect(mobileMenu).toHaveAttribute("aria-expanded", "false");
   await page.screenshot({
     path: "artifacts/baseline/home-mobile.png",

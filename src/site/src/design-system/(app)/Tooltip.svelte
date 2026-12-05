@@ -33,6 +33,12 @@
     if (!focused) timer = setTimeout(close, 120);
   }
 
+  // The popup must remain visible while its account-menu details are closed.
+  function portal(panel: HTMLElement) {
+    panel.ownerDocument.body.appendChild(panel);
+    return { destroy: () => panel.remove() };
+  }
+
   onMount(() => cancelClose);
   $effect(() => {
     if (disabled) close();
@@ -105,6 +111,7 @@
 {#if visible}
   <span
     bind:this={popup}
+    use:portal
     {id}
     class="cx-tooltip-popup"
     role="tooltip"

@@ -1,4 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import {
+  mockAccountData,
+  navigateToAccountFixture,
+} from "./helpers/ui-fixtures";
 
 const user = {
   id: "account-panels-user",
@@ -55,14 +59,13 @@ function fixture(): AccountFixture {
 }
 
 async function mockAccount(page: Page, current: () => AccountFixture) {
-  await page.route("**/api/ui/layout", (route) =>
-    route.fulfill({ json: { headerUser: user, headerBins: [] } }),
-  );
-  await page.route("**/api/ui/page?path=*", (route) =>
-    route.fulfill({ json: current() }),
+  await mockAccountData(
+    page,
+    () => ({ headerUser: user, headerBins: [] }),
+    current,
   );
   await page.route("**/api/me", (route) => route.fulfill({ json: current() }));
-  await page.goto("/account");
+  await navigateToAccountFixture(page);
   await expect(
     page.getByRole("heading", { name: user.email, exact: true }),
   ).toBeVisible();
@@ -181,7 +184,7 @@ test("zero and exhausted quotas disable both inputs and Add without hiding table
   data.apiKeys = [apiKey];
   data.binLimit = 1;
   data.keyLimit = 1;
-  await page.reload();
+  await navigateToAccountFixture(page);
   await expect(
     bins.getByRole("link", { name: ownedBin.name, exact: true }),
   ).toBeVisible();

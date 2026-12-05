@@ -13,7 +13,11 @@
     snapshot = await fetchJSON("/api/ui/page?path=%2Fdemo");
   }
   onMount(() => {
-    void refreshSnapshot().catch(() => {}).finally(() => { ready = true; });
+    void refreshSnapshot()
+      .catch(() => {})
+      .finally(() => {
+        ready = true;
+      });
     const timer = setInterval(
       () => void refreshSnapshot().catch(() => {}),
       5000,
