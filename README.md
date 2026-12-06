@@ -2,9 +2,7 @@
 
 [Freebin](https://freebin.org/) captures HTTP requests so you can inspect webhooks, debug integrations, and replay traffic. Run it locally or deploy your own instance to Cloudflare Workers.
 
-The public `freebin.org` and `www.freebin.org` domains now redirect to
-[corridora.ai/freebin](https://corridora.ai/freebin). See the
-[domain redirect configuration](deploy/README.md) for routing and rollback.
+The hosted Freebin service is available at [corridora.ai/freebin](https://corridora.ai/freebin).
 
 The web application uses Svelte 5 and SvelteKit on Cloudflare Workers, with D1 for application data and KV for OAuth state. A companion VS Code extension brings bin management and request inspection into your editor.
 
