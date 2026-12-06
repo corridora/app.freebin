@@ -173,11 +173,10 @@ Browser reports are written to `playwright-report/`, traces to `test-results/`, 
 
 ## Deploy to Cloudflare
 
-The public installation uses Worker `freebin-org` at
-`https://corridora.ai/freebin`. Its pages, assets, APIs, capture URLs, and MCP
-endpoints use that prefix. See the [path-hosting configuration](../../deploy/README.md#corridora-path-hosting).
-Standalone installations default to a domain root. The schema `$id` remains its
-published versioned identifier even when the schema is served on the new host.
+Standalone installations default to a domain root. Set `FREEBIN_BASE_PATH` at
+build time to mount an installation under a path prefix. Pages, assets, APIs,
+capture URLs, and MCP endpoints use that prefix. The schema `$id` remains its
+published versioned identifier even when the schema is served on another host.
 
 Run the following from `src/site`. Create `.env` from the [example](.env.example) if it does not already exist:
 
@@ -266,9 +265,8 @@ For Cloudflare deployments, set `ADMIN_EMAILS` in `.env`. The admin page exposes
 
 ## Performance profiling
 
-The [CWV loop and A/B runbook](docs/performance-experiments.md) describes the
-Claude Code `/cwv-loop` skill, hard/soft route selection, Telescope measurements,
-noise-floor and field validation, and the private control/candidate edge router.
+Use local synthetic fixtures for repeatable profiling. Production experiment
+configuration and operational procedures are maintained separately by operators.
 
 Start a compiled local preview, then run:
 
