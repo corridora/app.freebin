@@ -2,6 +2,7 @@
   "name": "freebin.org",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Root commands for running freebin.org locally and deploying it to Cloudflare.",
   "scripts": {
     "start": "node src/site/scripts/compose-local.mjs",
