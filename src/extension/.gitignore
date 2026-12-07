@@ -7,3 +7,4 @@
 # Downloaded VS Code test runtime and coverage
 /.vscode-test/
 /coverage/
+.DS_Store
