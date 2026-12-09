@@ -15,7 +15,7 @@ test("profile header truncates inline details and switches workspace and theme",
     id: "profile-user",
     name,
     email,
-    profileHref: "https://app.corridora.ai/settings",
+    profileHref: "https://app.corridora.ai/freebin/profile",
   };
   await mockAccountData(
     page,

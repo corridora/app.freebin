@@ -39,7 +39,7 @@ test("Freebin signs in through Corridora and manages the account centrally", asy
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: /Manage.*Corridora|Manage account/i }),
-  ).toHaveAttribute("href", `${corridoraOrigin}/settings`);
+  ).toHaveAttribute("href", `${corridoraOrigin}/freebin/profile`);
 
   const cookies = await page.context().cookies(freebinOrigin);
   const session = cookies.find((cookie) => cookie.name === "freebin_session");
