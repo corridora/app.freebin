@@ -170,7 +170,7 @@
     "package": "npx --yes @vscode/vsce@4.1.1 package --no-dependencies"
   },
   "devDependencies": {
-    "@corridora/design-system": "0.1.0",
+    "@corridora/design-system": "file:../site/vendor/corridora-design-system-0.1.0.tgz",
     "@sveltejs/vite-plugin-svelte": "7.3.1",
     "@types/node": "^22.10.1",
     "@types/vscode": "^1.92.0",
