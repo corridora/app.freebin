@@ -9,6 +9,8 @@
   type BinView =
     "requests" | "config" | "rules" | "histogram" | "audit" | "delete";
   let { data = {}, form, readOnly: publicDemo = false }: any = $props();
+  // New snapshots for the same bin must not rerun navigation and form setup.
+  let binId = $derived(data.id);
   const router = {
     push: (url: string) => navigate(url),
     replace: (url: string) => navigate(url, true),
@@ -1564,7 +1566,7 @@
     void refresh();
   };
   $effect(() => {
-    void data.id;
+    void binId;
     return untrack(() => {
       setBinView("requests");
       setSettingsMenuOpen(false);
@@ -1575,7 +1577,7 @@
   });
   $effect(() => {
     void binView;
-    void data.id;
+    void binId;
     return untrack(() => {
       if (binView !== "requests") viewHeading?.focus();
       if (binView === "audit") void loadAudit();
@@ -1616,7 +1618,7 @@
     });
   });
   $effect(() => {
-    void data.id;
+    void binId;
     void publicDemo;
     return untrack(() => {
       if (publicDemo) return;
@@ -1656,7 +1658,7 @@
     });
   });
   $effect(() => {
-    void data.id;
+    void binId;
     return untrack(() => {
       applyLocationState();
       const restore = () => applyLocationState();
@@ -2663,7 +2665,7 @@
               </div>
             {:else}
               <div bind:this={requestListElement} class="request-list">
-                {#each pagedInteractions as item, _index0}
+                {#each pagedInteractions as item (item.id)}
                   <article
                     class={[
                       "request-item",
