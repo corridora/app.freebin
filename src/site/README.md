@@ -11,6 +11,16 @@ with Freebin's Worker entry so capture and API traffic reach their existing
 handlers before SvelteKit renders pages. Launch the compiled Worker locally with
 `npm start`. Set `FREEBIN_BASE_PATH=/freebin` at build time for mounted hosting.
 
+## Product presentation ownership
+
+`src/design-system/(app)/FreebinProduct.svelte` is the source of truth for public
+Freebin product details. The Freebin home route and corporate product adapter
+reuse it. Its section/card components, copy, styles, and screenshot stay in
+Freebin. `Home.svelte` supplies authenticated navigation and mounted local URLs;
+the shared product component accepts links without reading app session data.
+Corporate must reference these components rather than authoring its own Freebin
+feature descriptions or product screenshots.
+
 ## Local development
 
 From the repository root:
