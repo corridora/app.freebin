@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { loginWithCorridora } from "./helpers/corridora-auth";
 
 const agentSource = `
 window.__rumCalls = [];
@@ -34,6 +35,7 @@ async function configure(page: Page, extra: Record<string, unknown> = {}) {
 }
 
 async function openAccount(page: Page) {
+  await loginWithCorridora(page.request, `privacy-${Date.now()}@example.test`);
   await page
     .locator("header.marketing-header")
     .getByRole("link", { name: "Account", exact: true })
@@ -227,6 +229,7 @@ test("preferences synchronize rejection across tabs and invalid choices stay pen
   await second.route("**/__test-rum.js**", (route) =>
     route.fulfill({ contentType: "text/javascript", body: agentSource }),
   );
+  await loginWithCorridora(second.request, `privacy-tabs-${Date.now()}@example.test`);
   await second.goto("/account");
   await second
     .getByRole("button", { name: "Revoke analytics consent", exact: true })
