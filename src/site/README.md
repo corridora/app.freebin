@@ -64,6 +64,9 @@ OAuth/MCP, and captures through `server/`; routes and handlers preserve their
 existing cookies and server authorization. CLI, API schemas, and browser assets
 are in `static/`. D1 migrations remain in `migrations/`.
 
+Profile links open the central `/freebin/profile` page with Freebin branding,
+navigation, and footer. Corridora continues to own profile data and account changes.
+
 The `/docs` page serves Freebin-specific help. Set `FREEBIN_DOCS_URL` to an
 HTTPS URL ending in `/docs/freebin/` to link to the public documentation site.
 

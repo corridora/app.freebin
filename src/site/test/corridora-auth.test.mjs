@@ -822,7 +822,7 @@ test("password endpoints and local account deletion cannot remain an alternate i
   assert.equal(deletion.status, 409);
   assert.equal(
     (await deletion.json()).accountManagementUrl,
-    "https://app.corridora.ai/settings",
+    "https://app.corridora.ai/freebin/profile",
   );
   assert.equal(
     sqlite.prepare("SELECT COUNT(*) AS count FROM users").get().count,

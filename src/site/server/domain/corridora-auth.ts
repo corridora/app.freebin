@@ -44,7 +44,7 @@ export function corridoraOrigin(value: string | undefined, fallback: string) {
 
 export function accountManagementUrl(config: CorridoraConfig = {}) {
   return new URL(
-    "/settings",
+    "/freebin/profile",
     corridoraOrigin(config.CORRIDORA_DASHBOARD_URL, "https://app.corridora.ai"),
   ).href;
 }
