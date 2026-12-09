@@ -1,5 +1,5 @@
 [data-view="Admin"] .admin {
-  width: min(1120px, calc(100% - 32px));
+  width: min(var(--marketing-max-width), calc(100% - 2 * var(--marketing-gutter)));
   margin: auto;
   padding: 64px 0 80px;
 }
@@ -11,7 +11,7 @@
   margin-bottom: 34px;
 }
 [data-view="Admin"] .admin h1 {
-  font-size: clamp(42px, 7vw, 72px);
+  font-size: var(--font-size-display-sm);
 }
 [data-view="Admin"] .admin > header > span,
 [data-view="Admin"] .section-head > span {

@@ -1,5 +1,5 @@
 [data-view="SharedBin"] .shared {
-  min-height: calc(100vh - 72px);
+  min-height: calc(100dvh - var(--freebin-header-height, var(--marketing-header-height)));
   background: var(--bg);
 }
 [data-view="SharedBin"] .shared > header,
@@ -16,7 +16,7 @@
   color: var(--accent);
 }
 [data-view="SharedBin"] .shared > header h1 {
-  font-size: 48px;
+  font-size: var(--font-size-display-sm);
   margin: 8px 0;
 }
 [data-view="SharedBin"] .shared > header > span {
@@ -77,6 +77,6 @@
     grid-column: 2;
   }
   [data-view="SharedBin"] .shared > header h1 {
-    font-size: 36px;
+    font-size: var(--font-size-display-sm);
   }
 }

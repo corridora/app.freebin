@@ -1,8 +1,8 @@
 [data-view="Account"] .account {
-  min-height: calc(100vh - 72px);
+  min-height: calc(100dvh - var(--freebin-header-height, var(--marketing-header-height)));
 }
 [data-view="Account"] main {
-  width: min(1100px, calc(100% - 32px));
+  width: min(var(--marketing-max-width), calc(100% - 2 * var(--marketing-gutter)));
   margin: 70px auto;
 }
 [data-view="Account"] .auth {
@@ -10,7 +10,7 @@
 }
 [data-view="Account"] .auth h1,
 [data-view="Account"] .account-head h1 {
-  font-size: 44px;
+  font-size: var(--font-size-display-sm);
   margin: 8px 0 14px;
 }
 [data-view="Account"] .storage {
@@ -285,7 +285,7 @@
   margin-top: 32px;
 }
 [data-view="Account"] .account-privacy {
-  width: min(1100px, calc(100% - 32px));
+  width: min(var(--marketing-max-width), calc(100% - 2 * var(--marketing-gutter)));
   margin: 40px auto 70px;
   padding: 20px;
   border: 1px solid var(--panel-border);

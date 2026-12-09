@@ -35,7 +35,7 @@ async function configure(page: Page, extra: Record<string, unknown> = {}) {
 
 async function openAccount(page: Page) {
   await page
-    .locator("header.site-header")
+    .locator("header.marketing-header")
     .getByRole("link", { name: "Account", exact: true })
     .click();
   await expect(

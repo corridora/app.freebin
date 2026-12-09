@@ -1,5 +1,5 @@
 [data-view="Demo"] .sample-requests {
-  width: min(1100px, calc(100% - 48px));
+  width: min(var(--marketing-max-width), calc(100% - 2 * var(--marketing-gutter)));
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;

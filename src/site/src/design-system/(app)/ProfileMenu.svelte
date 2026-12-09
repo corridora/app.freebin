@@ -79,7 +79,7 @@
       document.documentElement.dataset.theme === "dark" ? "dark" : "classic",
     );
     function sync(event: StorageEvent) {
-      if (event.key !== "freebin.theme" && event.key !== null) return;
+      if (event.key !== "corridora.theme.v13" && event.key !== "freebin.theme" && event.key !== null) return;
       const next = event.newValue === "dark" ? "dark" : "classic";
       document.documentElement.dataset.theme = next;
       setTheme(next);
@@ -113,6 +113,7 @@
   <Tooltip content={details} disabled={menuOpen}>
     {#snippet children(tooltipProps)}
       <summary
+        data-custom-marker
         bind:this={summary}
         aria-label={`Account: ${details}`}
         {...tooltipProps}
@@ -176,6 +177,7 @@
           document.documentElement.dataset.theme = next;
           setTheme(next);
           try {
+            localStorage.setItem("corridora.theme.v13", next);
             localStorage.setItem("freebin.theme", next);
           } catch {
             /* The current theme still works without storage. */

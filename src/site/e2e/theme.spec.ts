@@ -24,7 +24,7 @@ test("Classic and Dark retain layout and persist through navigation and reload",
   await page.evaluate(() => document.fonts.ready);
   const geometry = () =>
     page
-      .locator(".product-hero, .product-section, .product-cta, .site-header")
+      .locator(".product-hero, .product-section, .product-cta, .marketing-header")
       .evaluateAll((nodes) =>
         nodes.map((node) => {
           const { x, y, width, height } = node.getBoundingClientRect();

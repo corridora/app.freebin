@@ -46,7 +46,7 @@
   }
 }
 [data-view="Inspector"] .app {
-  height: calc(100vh - 72px);
+  height: calc(100dvh - var(--freebin-header-height, var(--marketing-header-height)));
   background: var(--bg);
 }
 [data-view="Inspector"][data-read-only="true"]
@@ -150,7 +150,7 @@
   padding: 3px 9px;
 }
 [data-view="Inspector"] .filters {
-  width: min(1100px, calc(100% - 48px));
+  width: min(var(--marketing-max-width), calc(100% - 2 * var(--marketing-gutter)));
   margin: 20px auto 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 11rem 11rem;
@@ -199,7 +199,7 @@
   border-color: var(--focus);
 }
 [data-view="Inspector"] .request-list {
-  width: min(1100px, calc(100% - 48px));
+  width: min(var(--marketing-max-width), calc(100% - 2 * var(--marketing-gutter)));
   margin: 16px auto 64px;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
@@ -337,7 +337,7 @@
   color: var(--success);
 }
 [data-view="Inspector"] .response-settings {
-  width: min(1100px, calc(100% - 48px));
+  width: min(var(--marketing-max-width), calc(100% - 2 * var(--marketing-gutter)));
   margin: 16px auto;
   padding: 20px;
   border: 1px solid var(--line);
@@ -363,7 +363,7 @@
   font-weight: 400 !important;
 }
 [data-view="Inspector"] .notice {
-  width: min(1100px, calc(100% - 48px));
+  width: min(var(--marketing-max-width), calc(100% - 2 * var(--marketing-gutter)));
   margin: 12px auto 0;
   padding: 10px 12px;
   background: var(--success-bg);
@@ -483,7 +483,7 @@
   }
 }
 [data-view="Inspector"] .bulk-actions {
-  width: min(1100px, calc(100% - 48px));
+  width: min(var(--marketing-max-width), calc(100% - 2 * var(--marketing-gutter)));
   margin: 10px auto 0;
   display: flex;
   align-items: center;
@@ -589,7 +589,7 @@
   padding-left: 50px;
 }
 [data-view="Inspector"] .pagination {
-  width: min(1100px, calc(100% - 48px));
+  width: min(var(--marketing-max-width), calc(100% - 2 * var(--marketing-gutter)));
   margin: 0 auto 64px;
   display: flex;
   align-items: center;
@@ -671,7 +671,7 @@
   }
 }
 [data-view="Inspector"] .rules-panel {
-  width: min(1100px, calc(100% - 48px));
+  width: min(var(--marketing-max-width), calc(100% - 2 * var(--marketing-gutter)));
   margin: 16px auto;
   padding: 20px;
   border: 1px solid var(--panel-border);
@@ -964,7 +964,7 @@
   font: 1rem var(--font-mono);
 }
 [data-view="Inspector"] .bulk-progress {
-  width: min(1100px, calc(100% - 48px));
+  width: min(var(--marketing-max-width), calc(100% - 2 * var(--marketing-gutter)));
   margin: 10px auto 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
@@ -1011,7 +1011,7 @@
   }
 }
 [data-view="Inspector"] .filter-tools {
-  width: min(1100px, calc(100% - 48px));
+  width: min(var(--marketing-max-width), calc(100% - 2 * var(--marketing-gutter)));
   margin: 8px auto 0;
   display: flex;
   gap: 7px;
@@ -1025,7 +1025,7 @@
   font-weight: 700;
 }
 [data-view="Inspector"] .advanced-filters {
-  width: min(1100px, calc(100% - 48px));
+  width: min(var(--marketing-max-width), calc(100% - 2 * var(--marketing-gutter)));
   margin: 8px auto 0;
   padding: 12px;
   display: grid;
@@ -1126,7 +1126,7 @@
 }
 [data-view="Inspector"] .bin-view-heading,
 [data-view="Inspector"] .config-actions {
-  width: min(1100px, calc(100% - 48px));
+  width: min(var(--marketing-max-width), calc(100% - 2 * var(--marketing-gutter)));
   margin: 20px auto 0;
   display: flex;
   align-items: center;
@@ -1147,7 +1147,7 @@
   font-weight: 700;
 }
 [data-view="Inspector"] .delete-bin-panel {
-  width: min(1100px, calc(100% - 48px));
+  width: min(var(--marketing-max-width), calc(100% - 2 * var(--marketing-gutter)));
   margin: 16px auto;
   padding: 20px;
   border: 1px solid var(--line);
