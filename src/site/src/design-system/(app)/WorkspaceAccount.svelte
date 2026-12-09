@@ -841,6 +841,7 @@
           </section>
         </div>
       </main>
+      <AccountPrivacy />
     {:else}
       {" "}
       <main class="auth">
@@ -887,6 +888,5 @@
       </main>
       {" "}
     {/if}
-    <AccountPrivacy></AccountPrivacy>
   </div>
 </div>
