@@ -10,7 +10,7 @@
   onMount(() => {
     setDark(document.documentElement.dataset.theme === "dark");
     function sync(event: StorageEvent) {
-      if (event.key !== "freebin.theme" && event.key !== null) return;
+      if (event.key !== "corridora.theme.v13" && event.key !== "freebin.theme" && event.key !== null) return;
       const next = event.newValue === "dark";
       document.documentElement.dataset.theme = next ? "dark" : "classic";
       setDark(next);
@@ -23,6 +23,7 @@
     document.documentElement.dataset.theme = next ? "dark" : "classic";
     setDark(next);
     try {
+      localStorage.setItem("corridora.theme.v13", next ? "dark" : "classic");
       localStorage.setItem("freebin.theme", next ? "dark" : "classic");
     } catch {
       // The current palette still works when storage is unavailable.

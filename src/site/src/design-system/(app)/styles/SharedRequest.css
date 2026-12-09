@@ -1,5 +1,5 @@
 [data-view="SharedRequest"] .shared {
-  min-height: calc(100vh - 72px);
+  min-height: calc(100dvh - var(--freebin-header-height, var(--marketing-header-height)));
   background: var(--bg);
 }
 [data-view="SharedRequest"] main {

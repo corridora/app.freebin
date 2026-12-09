@@ -56,9 +56,9 @@ test("Freebin signs in through Corridora and manages the account centrally", asy
     `${corridoraOrigin}/__test/sessions?userId=${user.id}`,
   );
   expect((await active.json()).count).toBe(1);
-  await page.locator("header.site-header .profile-menu summary").click();
+  await page.locator("header.marketing-header .profile-menu summary").click();
   await page
-    .locator("header.site-header")
+    .locator("header.marketing-header")
     .getByRole("button", { name: "Log out", exact: true })
     .click();
   await expect(

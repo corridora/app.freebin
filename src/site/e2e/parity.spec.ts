@@ -73,7 +73,7 @@ test("public styling, SPA navigation, and mobile layout", async ({ page }) => {
     page.locator(
       'a[href="/"], a[href="https://freebin.org/"], a[href="https://www.freebin.org/"]',
     ),
-  ).toHaveCount(0);
+  ).toHaveCount(2);
   const screenshot = page.getByRole("img", { name: /Freebin request results/ });
   await expect(screenshot).toBeVisible();
   await expect(screenshot).toHaveJSProperty("naturalWidth", 1320);
@@ -103,12 +103,9 @@ test("public styling, SPA navigation, and mobile layout", async ({ page }) => {
   });
   await page.setViewportSize({ width: 390, height: 844 });
   const mobileNavigation = page.getByRole("navigation", {
-    name: "Main navigation",
+    name: "Mobile navigation",
   });
-  const mobileMenu = mobileNavigation.getByRole("button", {
-    name: "Open navigation",
-    exact: true,
-  });
+  const mobileMenu = page.locator(".marketing-mobile > summary");
   const mobileDocs = mobileNavigation.getByRole("link", {
     name: "API docs",
     exact: true,
@@ -120,7 +117,7 @@ test("public styling, SPA navigation, and mobile layout", async ({ page }) => {
   await mobileDocs.focus();
   await page.keyboard.press("Escape");
   await expect(mobileMenu).toBeFocused();
-  await expect(mobileMenu).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator(".marketing-mobile")).not.toHaveAttribute("open");
   const outsideMenu = page.getByRole("heading", {
     name: "Work with the full request.",
   });
@@ -130,7 +127,7 @@ test("public styling, SPA navigation, and mobile layout", async ({ page }) => {
   await mobileMenu.click();
   await expect(mobileDocs).toBeVisible();
   await outsideMenu.click();
-  await expect(mobileMenu).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator(".marketing-mobile")).not.toHaveAttribute("open");
   await page.screenshot({
     path: "artifacts/baseline/home-mobile.png",
     fullPage: true,
@@ -715,7 +712,7 @@ test("bin creation and logout navigate within the SPA and clear private UI data"
     "session-transition",
   );
   const previousBinURL = page.url();
-  const header = page.locator("header.site-header");
+  const header = page.locator("header.marketing-header");
   await header.locator(".bin-menu summary").click();
   await header
     .getByLabel("Create bin", { exact: true })
@@ -732,9 +729,9 @@ test("bin creation and logout navigate within the SPA and clear private UI data"
   expect(await page.evaluate(() => (window as any).spaMarker)).toBe(
     "session-transition",
   );
-  await page.locator("header.site-header .profile-menu summary").click();
+  await page.locator("header.marketing-header .profile-menu summary").click();
   await page
-    .locator("header.site-header")
+    .locator("header.marketing-header")
     .getByRole("button", { name: "Log out", exact: true })
     .click();
   await expect(page).toHaveURL(/\/account$/);

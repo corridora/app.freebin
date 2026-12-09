@@ -1,7 +1,10 @@
-// Apply the saved palette before the page paints. Storage is optional.
+// Apply Corridora's shared preference before paint, retaining existing Freebin choices.
 try {
+  const saved =
+    localStorage.getItem("corridora.theme.v13") ??
+    localStorage.getItem("freebin.theme");
   document.documentElement.dataset.theme =
-    localStorage.getItem("freebin.theme") === "dark" ? "dark" : "classic";
+    saved === "dark" ? "dark" : "classic";
 } catch {
   document.documentElement.dataset.theme = "classic";
 }

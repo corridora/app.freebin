@@ -113,7 +113,7 @@
     bind:this={popup}
     use:portal
     {id}
-    class="cx-tooltip-popup"
+    class="cx-tooltip-popup freebin-tooltip-popup"
     role="tooltip"
     popover="manual"
     onpointerenter={cancelClose}

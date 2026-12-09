@@ -1,5 +1,5 @@
 /* Freebin tooltip positioning and appearance. */
-.cx-tooltip-popup {
+.cx-tooltip-popup.freebin-tooltip-popup {
   position: fixed;
   inset: auto;
   z-index: 1100;

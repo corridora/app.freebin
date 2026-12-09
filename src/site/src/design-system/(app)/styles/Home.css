@@ -7,11 +7,11 @@
   color: var(--ink);
 }
 [data-view="Home"] .product-inner {
-  width: min(1136px, calc(100% - 64px));
+  width: min(var(--marketing-max-width), calc(100% - 2 * var(--marketing-gutter)));
   margin: 0 auto;
 }
 [data-view="Home"] .product-hero {
-  padding: 80px 0 56px;
+  padding: var(--marketing-hero-padding);
 }
 [data-view="Home"] .product-hero-grid {
   display: grid;
@@ -59,7 +59,7 @@
 }
 [data-view="Home"] h1 {
   margin: 0;
-  font-size: clamp(36px, 3.9vw, 56px);
+  font-size: var(--marketing-font-size-h1);
   line-height: 1.08;
   font-weight: 500;
   letter-spacing: 0.005em;
@@ -167,7 +167,7 @@
 }
 [data-view="Home"] h2 {
   margin: 0;
-  font-size: clamp(30px, 3.4vw, 42px);
+  font-size: var(--marketing-font-size-h2);
   line-height: 1.1;
   font-weight: 500;
   letter-spacing: 0.005em;
