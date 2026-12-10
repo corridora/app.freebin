@@ -482,21 +482,19 @@
               </span>
             {/if}
           </div>
-          <div>
-            {#if management}
-              <a href={appPath(`/account${organizationQuery(organizationId)}`)} class="account-management">Account settings</a>
-            {:else}
+          {#if !management}
+            <div class="account-actions">
               <a href={appPath(`/manage${organizationQuery(organizationId)}`)} class="account-management">Bins &amp; keys</a>
               <button onclick={logout}>{"Sign out"}</button>
-            {/if}
-            <a
-              href={data.accountManagementUrl ||
-                "https://app.corridora.ai/settings"}
-              class="account-management"
-            >
-              {"Manage Corridora account"}
-            </a>
-          </div>
+              <a
+                href={data.accountManagementUrl ||
+                  "https://app.corridora.ai/settings"}
+                class="account-management"
+              >
+                {"Manage Corridora account"}
+              </a>
+            </div>
+          {/if}
         </div>
         <div class="workspace-picker">
           <label>

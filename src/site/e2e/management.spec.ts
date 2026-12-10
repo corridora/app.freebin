@@ -215,7 +215,10 @@ test("management preserves workspace scope and hides mutations for members and s
   ).toHaveAttribute("href", "/manage?organizationId=organization-admin");
   await expect(
     page.getByRole("link", { name: "Account settings", exact: true }),
-  ).toHaveAttribute("href", "/account?organizationId=organization-admin");
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Manage Corridora account", exact: true }),
+  ).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Delete", exact: true }),
   ).toBeVisible();

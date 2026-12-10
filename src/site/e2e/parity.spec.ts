@@ -163,7 +163,7 @@ test("account controls, bin sharing, and session state", async () => {
   ).toHaveCount(0);
   await viewBins.click();
   await expect(page).toHaveURL(/\/manage$/);
-  await page.getByRole("link", { name: "Account settings", exact: true }).click();
+  await page.goto("/account");
   await expect(page).toHaveURL(/\/account$/);
   await expect(page.getByRole("heading", { name: ownerEmail })).toBeVisible();
   await expect(page.getByText("Parity fixture", { exact: true })).toBeVisible();

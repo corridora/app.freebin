@@ -517,7 +517,7 @@
     flex-direction: column;
     gap: 20px;
   }
-  [data-view="Account"] .account-head > div:last-child {
+  [data-view="Account"] .account-head .account-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
