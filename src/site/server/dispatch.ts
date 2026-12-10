@@ -1,3 +1,4 @@
+import { routes as publicRoutes } from '../routes.js';
 import { createPageContext, type PageContext } from "./page-context.ts";
 import { routes } from "./route-table.ts";
 import { pages, layoutLoader, consentActions } from "./page-table.ts";
@@ -29,7 +30,7 @@ export async function dispatch(
   // Both standalone and mounted legacy URLs share the corporate policy.
   if (/^\/terms\/?$/.test(url.pathname)) {
     return ["GET", "HEAD"].includes(request.method)
-      ? Response.redirect("https://corridora.ai/terms", 308)
+      ? Response.redirect(publicRoutes.publicTerms, 308)
       : new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
   }
   const traceContext = createServerTraceContext(

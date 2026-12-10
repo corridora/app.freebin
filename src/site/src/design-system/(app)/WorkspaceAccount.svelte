@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { routes } from '../../../routes.js';
   import { page } from "$app/state";
   import { navigate } from "@/src/lib/browser";
   import { untrack } from "svelte";
@@ -998,7 +999,7 @@
           <label class="terms-check">
             <input type="checkbox" name="termsAccepted" value="true" required />
             {" I agree to the "}
-            <a href={"https://corridora.ai/terms"}>{"Terms and Conditions"}</a>
+            <a href={routes.publicTerms}>{"Terms and Conditions"}</a>
             {"."}
           </label>
           {#if data.authError || error}
