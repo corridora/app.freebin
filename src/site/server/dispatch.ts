@@ -205,7 +205,7 @@ export async function dispatch(
     ["/api/", "/shared/", "/oauth/", "/bin/"].some((prefix) =>
       url.pathname.startsWith(prefix),
     ) ||
-    ["/account", "/admin"].includes(url.pathname) ||
+    ["/account", "/manage", "/admin"].includes(url.pathname) ||
     request.headers.has("cookie") ||
     response.headers.has("set-cookie")
   )

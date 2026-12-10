@@ -6,6 +6,6 @@
   const signedIn = $derived(Boolean(page.data.layout?.headerUser));
 </script>
 
-<FreebinProduct landmark primaryLabel={signedIn ? 'View bins' : 'Sign up'}
-  primaryHref={appPath(signedIn ? '/account' : '/account?intent=signup')}
+<FreebinProduct landmark primaryLabel={signedIn ? 'Manage bins & keys' : 'Sign up'}
+  primaryHref={appPath(signedIn ? '/manage' : '/account?intent=signup')}
   demoHref={appPath('/demo')} docsHref={appPath('/docs')}/>

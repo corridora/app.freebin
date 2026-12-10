@@ -7,9 +7,11 @@ import * as page5 from "./pages/demo.ts";
 import * as page6 from "./pages/oauth/authorize.ts";
 import * as page7 from "./pages/shared/bin/[token].ts";
 import * as page8 from "./pages/shared/request/[token].ts";
+import * as management from "./pages/manage.ts";
 export const pages = [
   { path: "/", loader: page1.load },
   { path: "/account", loader: page2.load },
+  { path: "/manage", loader: management.load },
   { path: "/admin", loader: page3.load },
   { path: "/bin/[id]", loader: page4.load },
   { path: "/demo", loader: page5.load },
