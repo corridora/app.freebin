@@ -9,8 +9,8 @@
   import requestResults from '../../../static/images/request-results.png';
 
   let {
-    primaryLabel = 'Open Freebin', primaryHref = 'https://freebin.org',
-    demoHref = 'https://freebin.org/demo', docsHref = 'https://freebin.org/docs',
+    primaryLabel = 'Open Freebin', primaryHref = 'https://corridora.ai/freebin',
+    demoHref = 'https://corridora.ai/freebin/demo', docsHref = 'https://corridora.ai/freebin/docs',
     landmark = false,
   }: { primaryLabel?: string; primaryHref?: string; demoHref?: string; docsHref?: string; landmark?: boolean } = $props();
   const capabilities = [
