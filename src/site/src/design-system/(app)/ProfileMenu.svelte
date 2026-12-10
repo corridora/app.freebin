@@ -141,9 +141,6 @@
     {/snippet}
   </Tooltip>
   <div class="profile-panel" role="group" aria-label="Account">
-    <a href={user.profileHref ?? "https://app.corridora.ai/freebin/profile"}>
-      Profile
-    </a>
     <label>
       <span>Organization</span>
       <select
