@@ -8,7 +8,7 @@ export async function mockAccountData(
   layout: () => Record<string, unknown>,
   account: (url: URL) => Record<string, unknown>,
 ) {
-  await page.route(/\/account\/__data\.json(?:\?|$)/, (route) => {
+  await page.route(/\/(?:account|manage)\/__data\.json(?:\?|$)/, (route) => {
     const url = new URL(route.request().url());
     return route.fulfill({
       json: {
@@ -37,7 +37,7 @@ export async function navigateToAccountFixture(page: Page, path = "/account") {
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await hydrated;
   const loaded = page.waitForResponse((response) =>
-    new URL(response.url()).pathname.endsWith("/account/__data.json"),
+    /\/(?:account|manage)\/__data\.json$/.test(new URL(response.url()).pathname),
   );
   await page.evaluate((href) => {
     const link = document.createElement("a");

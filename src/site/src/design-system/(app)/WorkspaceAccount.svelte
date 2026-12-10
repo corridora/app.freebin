@@ -6,48 +6,21 @@
   import { invalidateAll } from "@/src/lib/browser";
   import AccountPrivacy from "./AccountPrivacy.svelte";
   import MoveBin from "./MoveBin.svelte";
-  import type { FreebinOrganization } from "./account-types";
+  import type { AccountBin, AccountData, AccountKey } from "./account-types";
   import "./styles/Account.css";
-  import WorkspaceAccount from "./WorkspaceAccount.svelte";
-  type AccountUser = {
-    id: string;
-    email: string;
-    storageUsedBytes?: number;
-    storageLimitBytes?: number;
-  };
-  type AccountBin = {
-    binId: string;
-    name: string;
-    isOwner: number | boolean;
-    ownerEmail: string | null;
-    interactionCount: number;
-  };
-  type AccountKey = {
-    id: string;
-    name: string;
-    prefix: string;
-    createdAt: string;
-  };
-  type AccountData = {
-    user?: AccountUser | null;
-    bins?: AccountBin[];
-    apiKeys?: AccountKey[];
-    organizations?: FreebinOrganization[];
-    organizationId?: string | null;
-    canManage?: boolean;
-    binLimit?: number;
-    keyLimit?: number;
-    storageUsedBytes?: number;
-    storageLimitBytes?: number;
-    siteOrigin?: string;
-    accountManagementUrl?: string;
-    returnTo?: string;
-    authError?: string;
-  };
   function organizationQuery(organizationId: string | null) {
     return organizationId ? `?${new URLSearchParams({ organizationId })}` : "";
   }
-  let { data }: { data: AccountData } = $props();
+  let { data, management = false }: { data: AccountData; management?: boolean } =
+    $props();
+  let accountPath = $derived(management ? "/manage" : "/account");
+  let binSearch = $state("");
+  let keySearch = $state("");
+  let deleteBinId = $state("");
+  let deleteConfirmation = $state("");
+  let revokeKeyId = $state("");
+  let keyCopied = $state(false);
+  let notice = $state("");
   const router = {
     push: (url: string) => navigate(url),
     replace: (url: string) => navigate(url, true),
@@ -72,8 +45,7 @@
   );
   let canManage = $state(!organizationId || data.canManage === true);
   function setCanManage(
-    value:
-      typeof canManage | ((previous: typeof canManage) => typeof canManage),
+    value: typeof canManage | ((previous: typeof canManage) => typeof canManage),
   ) {
     canManage = typeof value === "function" ? value(canManage) : value;
   }
@@ -109,8 +81,7 @@
   }
   let moveBinId = $state("");
   function setMoveBinId(
-    value:
-      typeof moveBinId | ((previous: typeof moveBinId) => typeof moveBinId),
+    value: typeof moveBinId | ((previous: typeof moveBinId) => typeof moveBinId),
   ) {
     moveBinId = typeof value === "function" ? value(moveBinId) : value;
   }
@@ -135,16 +106,14 @@
   let newKeyToken = $state("");
   function setNewKeyToken(
     value:
-      | typeof newKeyToken
-      | ((previous: typeof newKeyToken) => typeof newKeyToken),
+      typeof newKeyToken | ((previous: typeof newKeyToken) => typeof newKeyToken),
   ) {
     newKeyToken = typeof value === "function" ? value(newKeyToken) : value;
   }
   let copiedBinId = $state("");
   function setCopiedBinId(
     value:
-      | typeof copiedBinId
-      | ((previous: typeof copiedBinId) => typeof copiedBinId),
+      typeof copiedBinId | ((previous: typeof copiedBinId) => typeof copiedBinId),
   ) {
     copiedBinId = typeof value === "function" ? value(copiedBinId) : value;
   }
@@ -158,8 +127,7 @@
   let inviteEmail = $state("");
   function setInviteEmail(
     value:
-      | typeof inviteEmail
-      | ((previous: typeof inviteEmail) => typeof inviteEmail),
+      typeof inviteEmail | ((previous: typeof inviteEmail) => typeof inviteEmail),
   ) {
     inviteEmail = typeof value === "function" ? value(inviteEmail) : value;
   }
@@ -209,6 +177,20 @@
   let sharedBins = $derived(
     organizationId ? [] : bins.filter((bin) => !Boolean(Number(bin.isOwner))),
   );
+  let visibleBins = $derived(
+    [...ownBins, ...sharedBins].filter((bin) =>
+      `${bin.name} ${bin.binId} ${bin.ownerEmail ?? ""}`
+        .toLowerCase()
+        .includes(binSearch.trim().toLowerCase()),
+    ),
+  );
+  let visibleKeys = $derived(
+    apiKeys.filter((key) =>
+      `${key.name} ${key.prefix}`
+        .toLowerCase()
+        .includes(keySearch.trim().toLowerCase()),
+    ),
+  );
   let canAddBin = $derived(
     canManage && !busy && !moving && ownBins.length < binLimit,
   );
@@ -230,9 +212,7 @@
     ["collaborators", "Collaborators", ["view"]],
     ["audit", "Audit history", ["view"]],
   ]);
-  function selectPermissionPreset(
-    preset: "viewer" | "editor" | "all" | "clear",
-  ) {
+  function selectPermissionPreset(preset: "viewer" | "editor" | "all" | "clear") {
     setInvitePermissions(
       Object.fromEntries(
         permissionFeatures.flatMap(([feature, , actions]) =>
@@ -241,8 +221,7 @@
               (action) =>
                 preset === "all" ||
                 (preset === "viewer" && action === "view") ||
-                (preset === "editor" &&
-                  (action === "view" || action === "edit")),
+                (preset === "editor" && (action === "view" || action === "edit")),
             )
             .map((action) => [`${feature}.${action}`, true]),
         ),
@@ -305,9 +284,7 @@
       const target = new URL(result.inspectUrl, location.origin);
       router.push(target.pathname + target.search);
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "Could not create a bin",
-      );
+      setError(cause instanceof Error ? cause.message : "Could not create a bin");
     } finally {
       setBusy(false);
     }
@@ -317,6 +294,7 @@
     setBusy(true);
     setError("");
     setNewKeyToken("");
+    keyCopied = false;
     try {
       const response = await fetch("/api/account/token", {
         method: "POST",
@@ -344,6 +322,7 @@
     }
   }
   async function deleteApiKey(id: string) {
+    if (!canManage || busy || moving || revokeKeyId !== id) return;
     setBusy(true);
     setError("");
     setNewKeyToken("");
@@ -358,6 +337,8 @@
         throw new Error(result.error || "Could not revoke API key");
       }
       await load();
+      revokeKeyId = "";
+      notice = "Key revoked. Requests using it will no longer be accepted.";
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : "Could not revoke API key",
@@ -366,15 +347,62 @@
       setBusy(false);
     }
   }
+  async function deleteBin(bin: AccountBin) {
+    if (
+      !canManage ||
+      !Boolean(Number(bin.isOwner)) ||
+      busy ||
+      moving ||
+      deleteBinId !== bin.binId ||
+      deleteConfirmation !== bin.name
+    )
+      return;
+    setBusy(true);
+    setError("");
+    notice = "";
+    try {
+      const response = await fetch(
+        `/api/v1/bins/${encodeURIComponent(bin.binId)}`,
+        { method: "DELETE" },
+      );
+      if (!response.ok) {
+        const result = (await response.json()) as { error?: string };
+        throw new Error(result.error || "Could not delete this bin");
+      }
+      setBins((previous) => previous.filter(({ binId }) => binId !== bin.binId));
+      deleteBinId = "";
+      deleteConfirmation = "";
+      notice = `Deleted ${bin.name}.`;
+      await invalidateAll();
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Could not delete this bin",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function copyKey() {
+    try {
+      await navigator.clipboard.writeText(newKeyToken);
+      keyCopied = true;
+    } catch {
+      setError("Could not copy the key. Select and copy it manually.");
+    }
+  }
   async function copyBinLink(id: string) {
-    await navigator.clipboard.writeText(
-      `${location.origin}${appPath(`/b/${id}`)}`,
-    );
-    setCopiedBinId(id);
-    setTimeout(
-      () => setCopiedBinId((previous) => (previous === id ? "" : previous)),
-      1400,
-    );
+    try {
+      await navigator.clipboard.writeText(
+        `${location.origin}${appPath(`/b/${id}`)}`,
+      );
+      setCopiedBinId(id);
+      setTimeout(
+        () => setCopiedBinId((previous) => (previous === id ? "" : previous)),
+        1400,
+      );
+    } catch {
+      setError("Could not copy the endpoint. Select and copy it manually.");
+    }
   }
   async function loadCollaborators(id: string) {
     const r = await fetch(`/api/v1/bins/${id}/collaborators`);
@@ -432,16 +460,19 @@
 </script>
 
 <svelte:head>
-  <title>{"Account | freebin.org"}</title>
+  <title>{management ? "Bins & keys | freebin.org" : "Account | freebin.org"}</title>
 </svelte:head>
 <div data-view="Account">
-  <div aria-label="Account" class="account">
+  <div aria-label={management ? "Bin and key management" : "Account"} class="account">
     {#if user}
       <main>
         <div class="account-head">
           <div>
-            <p>{"ACCOUNT"}</p>
-            <h1>{user.email}</h1>
+            <p>{management ? "WORKSPACE MANAGEMENT" : "ACCOUNT"}</p>
+            <h1>{management ? "Bins & keys" : user.email}</h1>
+            {#if management}
+              <p class="management-description">Manage request endpoints and access keys for {organization?.name ?? "your personal workspace"}.</p>
+            {/if}
             {#if typeof storageUsed === "number" && typeof storageLimit === "number"}
               <span class="storage">
                 {(storageUsed / 1048576).toFixed(2)}
@@ -452,7 +483,12 @@
             {/if}
           </div>
           <div>
-            <button onclick={logout}>{"Sign out"}</button>
+            {#if management}
+              <a href={appPath(`/account${organizationQuery(organizationId)}`)} class="account-management">Account settings</a>
+            {:else}
+              <a href={appPath(`/manage${organizationQuery(organizationId)}`)} class="account-management">Bins &amp; keys</a>
+              <button onclick={logout}>{"Sign out"}</button>
+            {/if}
             <a
               href={data.accountManagementUrl ||
                 "https://app.corridora.ai/settings"}
@@ -470,7 +506,7 @@
               disabled={busy || moving}
               onchange={(event) => {
                 router.push(
-                  `/account${organizationQuery(event.currentTarget.value || null)}`,
+                  `${accountPath}${organizationQuery(event.currentTarget.value || null)}`,
                 );
               }}
             >
@@ -489,8 +525,9 @@
           {/if}
         </div>
         {#if error}
-          <p class="error">{error}</p>
+          <p class="error" role="alert">{error}</p>
         {/if}
+        {#if notice}<p role="status">{notice}</p>{/if}
         <div class="account-panels">
           <section class="account-panel" aria-labelledby="bins-heading">
             <div class="panel-header">
@@ -526,6 +563,12 @@
                   : "Bin limit reached."}
               </p>
             {/if}
+            {#if management}
+              <div class="resource-filter">
+                <label for="bin-search">Search bins</label>
+                <input id="bin-search" type="search" placeholder="Name, endpoint, or owner" bind:value={binSearch} />
+              </div>
+            {/if}
             <div class="table-wrap">
               <table class="account-table" aria-label="Bins">
                 <thead>
@@ -537,8 +580,8 @@
                   </tr>
                 </thead>
                 <tbody>
-                  {#if bins.length}
-                    {#each [...ownBins, ...sharedBins] as bin}
+                  {#if visibleBins.length}
+                    {#each visibleBins as bin (bin.binId)}
                       <tr>
                         <th scope="row">
                           <a href={appPath(`/bin/${bin.binId}`)}>
@@ -565,10 +608,26 @@
                                 ? "Copied!"
                                 : "Copy link"}
                             </button>
+                            {#if management && canManage && Boolean(Number(bin.isOwner))}
+                              <button
+                                class="delete"
+                                disabled={busy || moving}
+                                aria-expanded={deleteBinId === bin.binId}
+                                onclick={() => {
+                                  deleteBinId = deleteBinId === bin.binId ? "" : bin.binId;
+                                  deleteConfirmation = "";
+                                  setShareBinId("");
+                                  setMoveBinId("");
+                                }}
+                              >Delete</button>
+                            {/if}
                             {#if !organizationId && Boolean(Number(bin.isOwner))}
                               <button
                                 disabled={moving}
-                                onclick={() => openSharing(bin.binId)}
+                                onclick={() => {
+                                  deleteBinId = "";
+                                  openSharing(bin.binId);
+                                }}
                               >
                                 {shareBinId === bin.binId ? "Close" : "Share"}
                               </button>
@@ -578,6 +637,7 @@
                                   disabled={moving}
                                   aria-expanded={moveBinId === bin.binId}
                                   onclick={() => {
+                                    deleteBinId = "";
                                     setShareBinId("");
                                     setMoveBinId(
                                       moveBinId === bin.binId ? "" : bin.binId,
@@ -591,9 +651,47 @@
                           </div>
                         </td>
                       </tr>
-                      {#if moveBinId === bin.binId || shareBinId === bin.binId}
+                      {#if moveBinId === bin.binId || shareBinId === bin.binId || deleteBinId === bin.binId}
                         <tr class="bin-details">
                           <td colspan={4}>
+                            {#if deleteBinId === bin.binId}
+                              <form
+                                class="resource-confirmation"
+                                aria-label={`Delete ${bin.name}`}
+                                onsubmit={(event) => {
+                                  event.preventDefault();
+                                  void deleteBin(bin);
+                                }}
+                              >
+                                <strong>Delete {bin.name}?</strong>
+                                <p>
+                                  This permanently deletes the bin and its captured requests.
+                                  Its endpoint will stop accepting traffic.
+                                </p>
+                                <label for={`delete-${bin.binId}`}>Type the bin name to confirm</label>
+                                <input
+                                  id={`delete-${bin.binId}`}
+                                  autocomplete="off"
+                                  bind:value={deleteConfirmation}
+                                  disabled={busy}
+                                />
+                                <div class="confirmation-actions">
+                                  <button
+                                    type="submit"
+                                    class="delete"
+                                    disabled={busy || deleteConfirmation !== bin.name}
+                                  >Delete bin permanently</button>
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onclick={() => {
+                                      deleteBinId = "";
+                                      deleteConfirmation = "";
+                                    }}
+                                  >Cancel</button>
+                                </div>
+                              </form>
+                            {/if}
                             {#if moveBinId === bin.binId}
                               <MoveBin
                                 binId={bin.binId}
@@ -604,7 +702,7 @@
                                   setMoveBinId("");
                                   await invalidateAll();
                                   router.push(
-                                    `/account${organizationQuery(destination)}`,
+                                    `${accountPath}${organizationQuery(destination)}`,
                                   );
                                 }}
                               ></MoveBin>
@@ -735,7 +833,9 @@
                   {:else}
                     <tr>
                       <td colspan={4} class="empty-state">
-                        {organizationId
+                        {bins.length
+                          ? "No bins match your search."
+                          : organizationId
                           ? "This organization has no bins yet."
                           : "No bins yet. Add a bin to create your first endpoint."}
                       </td>
@@ -787,11 +887,19 @@
               <div role="status" class="new-token">
                 <strong>Copy this key now</strong>
                 <code>{newKeyToken}</code>
-                <button
-                  onclick={() => navigator.clipboard.writeText(newKeyToken)}
-                >
-                  Copy
-                </button>
+                <div class="confirmation-actions">
+                  <button onclick={copyKey}>{keyCopied ? "Copied!" : "Copy"}</button>
+                  <button onclick={() => {
+                    setNewKeyToken("");
+                    keyCopied = false;
+                  }}>Dismiss key</button>
+                </div>
+              </div>
+            {/if}
+            {#if management && canManage}
+              <div class="resource-filter">
+                <label for="key-search">Search keys</label>
+                <input id="key-search" type="search" placeholder="Name or prefix" bind:value={keySearch} />
               </div>
             {/if}
             <div class="table-wrap">
@@ -805,8 +913,8 @@
                   </tr>
                 </thead>
                 <tbody>
-                  {#if apiKeys.length}
-                    {#each apiKeys as key}
+                  {#if visibleKeys.length}
+                    {#each visibleKeys as key (key.id)}
                       <tr>
                         <th scope="row">{key.name}</th>
                         <td>
@@ -817,7 +925,10 @@
                         </td>
                         <td class="key-actions">
                           <button
-                            onclick={() => deleteApiKey(key.id)}
+                            onclick={() => {
+                              revokeKeyId = revokeKeyId === key.id ? "" : key.id;
+                            }}
+                            aria-expanded={revokeKeyId === key.id}
                             class="delete"
                             disabled={busy || moving}
                           >
@@ -825,11 +936,41 @@
                           </button>
                         </td>
                       </tr>
+                      {#if revokeKeyId === key.id}
+                        <tr class="bin-details">
+                          <td colspan={4}>
+                            <div
+                              class="resource-confirmation"
+                              role="group"
+                              aria-label={`Revoke ${key.name}`}
+                            >
+                              <strong>Revoke {key.name}?</strong>
+                              <p>
+                                Requests using this key will stop working immediately.
+                                This cannot be undone.
+                              </p>
+                              <div class="confirmation-actions">
+                                <button
+                                  class="delete"
+                                  disabled={busy || moving}
+                                  onclick={() => deleteApiKey(key.id)}
+                                >Revoke key</button>
+                                <button
+                                  disabled={busy}
+                                  onclick={() => { revokeKeyId = ""; }}
+                                >Cancel</button>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      {/if}
                     {/each}
                   {:else}
                     <tr>
                       <td colspan={4} class="empty-state">
-                        {canManage
+                        {apiKeys.length
+                          ? "No keys match your search."
+                          : canManage
                           ? "No keys yet. Add a key to start capturing requests."
                           : "Capture keys are available to organization administrators."}
                       </td>
@@ -841,7 +982,7 @@
           </section>
         </div>
       </main>
-      <AccountPrivacy />
+      {#if !management}<AccountPrivacy />{/if}
     {:else}
       {" "}
       <main class="auth">

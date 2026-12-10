@@ -77,6 +77,7 @@ HTTPS URL ending in `/docs/freebin/` to link to the public documentation site.
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `/`, `/docs`, `/terms`                         | Homepage, developer documentation, and terms.                                                            |
 | `/account`                                     | Corridora sign-in, Freebin bins, API keys, collaboration, and workspace management.                       |
+| `/manage`                                      | Bin and key management with workspace selection, search, bin deletion, and key revocation. Requires sign-in. |
 | `/api/auth/login?termsAccepted=true`            | Starts Corridora browser sign-in after accepting Freebin's terms.                                       |
 | `/api/auth/callback`                            | Completes the state-checked sign-in and PKCE exchange.                                                   |
 | `/bin/:id`                                     | Live request inspection, filters, exports, replay, forwarding, rules, configuration, sharing, and audit. |
@@ -149,6 +150,8 @@ D1 migration 0012 links local users with the unique `users.corridora_user_id` an
 Apply the migration before running this version of Freebin. Browser sessions are revalidated against Corridora on each authenticated request, so central logout, account disablement, and deletion end browser access. Freebin sign-out revokes only its scoped credential and local session. Bins, API keys, existing MCP grants, and workspace permissions remain Freebin-owned; this change does not add account-lifecycle synchronization for those independent credentials.
 
 **Create account** on Freebin starts verified Corridora registration and returns through the same browser handoff. The Account page opens Personal by default. Choose an active Corridora organization to see its bins. Organization members can inspect and export captures. Organization administrators can also create and manage bins and issue organization capture keys. Use those keys as bearer credentials on that organization's capture URLs.
+
+Open **Bins & keys** in the navigation to manage resources at `/manage`. Search bins by name, endpoint ID, or owner, and keys by name or prefix. Create bins and keys from their panel headers; a newly created key is shown in full only once and can be copied or dismissed. Deleting a bin requires typing its name and permanently removes its captures. Revoking a key requires confirmation and immediately stops requests using it. Workspace members can inspect bins; deletion and key management require ownership or organization administrator access. The Account page retains its existing resource controls and account preferences.
 
 D1 migration 0013 adds organization-owned bins and capture credentials. To move a Personal bin, a bin owner who administers the destination reviews it and confirms the move. The bin URL, captured requests, replay history, and response rules move to the organization. The move revokes personal collaborators and public sharing links and clears automatic forwarding. Use an organization capture key for future traffic.
 

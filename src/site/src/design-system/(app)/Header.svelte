@@ -45,8 +45,23 @@
   });
   let binMenu = $state<HTMLDetailsElement | null>(null);
   let pathname = $derived(internalPath(page.url.pathname));
+  let organizationId = $derived(
+    pathname === "/account" || pathname === "/manage"
+      ? page.url.searchParams.get("organizationId")
+      : null,
+  );
+  let managementPath = $derived(
+    `/manage${organizationId ? `?${new URLSearchParams({ organizationId })}` : ""}`,
+  );
   let navigation = $derived([
     ...(!isHome ? [{ label: "Home", href: appPath("/") }] : []),
+    ...(user
+      ? [{
+          label: "Bins & keys",
+          href: appPath(managementPath),
+          current: pathname === "/manage",
+        }]
+      : []),
     {
       label: "Public demo",
       href: appPath("/demo"),
@@ -138,6 +153,7 @@
         <details bind:this={binMenu} class="bin-menu">
           <summary data-custom-marker>{bins.length ? "Bins" : "Create bin"}</summary>
           <div class="bin-options">
+            <a href={appPath(managementPath)}>Manage bins &amp; keys</a>
             {#each bins as bin}
               <a href={appPath(`/bin/${bin.id}`)}>{bin.name}</a>
             {/each}

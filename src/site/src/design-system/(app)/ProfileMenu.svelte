@@ -30,7 +30,9 @@
   let pathname = $derived(internalPath(page.url.pathname));
   let search = $derived(page.url.searchParams);
   let organizationId = $derived(
-    pathname === "/account" ? (search.get("organizationId") ?? "") : "",
+    pathname === "/account" || pathname === "/manage"
+      ? (search.get("organizationId") ?? "")
+      : "",
   );
   let organization = $derived(
     organizations.find(({ id }) => id === organizationId),
@@ -148,11 +150,10 @@
         value={organization?.id ?? ""}
         onchange={(event) => {
           const id = event.currentTarget.value;
+          const path = pathname === "/manage" ? "/manage" : "/account";
           if (menu) menu.open = false;
           router.push(
-            id
-              ? `/account?${new URLSearchParams({ organizationId: id })}`
-              : "/account",
+            `${path}${id ? `?${new URLSearchParams({ organizationId: id })}` : ""}`,
           );
         }}
       >

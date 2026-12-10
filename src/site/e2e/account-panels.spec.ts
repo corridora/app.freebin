@@ -231,6 +231,7 @@ test("adding and revoking a key updates the panel table and creation availabilit
   await expect(name).toBeDisabled();
   await expect(add).toBeDisabled();
   await keys.getByRole("button", { name: "Revoke", exact: true }).click();
+  await keys.getByRole("button", { name: "Revoke key", exact: true }).click();
   await expect(keys.getByRole("table")).not.toContainText(apiKey.name);
   await expect(name).toBeEnabled();
   await expect(add).toBeEnabled();
