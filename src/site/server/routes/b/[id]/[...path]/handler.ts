@@ -14,6 +14,7 @@ import {
   redactValue,
 } from "../../../../domain/security.ts";
 import { byteLength, enforceStorageLimit } from "../../../../domain/retention.ts";
+import { CAPTURE_RATE_LIMIT_RPS } from "../../../../domain/limits.ts";
 import {
   forwardingTarget,
   isSafeOutboundTarget,
@@ -231,7 +232,7 @@ const capture: RequestHandler = async ({
     platform.env.DB,
     isPublicDemo ? "capture:demo" : organizationId ? "capture:organization" : "capture:registered",
     organizationId ?? String(userId),
-    isPublicDemo ? demoRateLimitRps : 20,
+    isPublicDemo ? demoRateLimitRps : CAPTURE_RATE_LIMIT_RPS,
     1,
     platform.env.RATE_LIMIT_SALT,
   );

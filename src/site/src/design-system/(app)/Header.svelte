@@ -66,6 +66,7 @@
       href: appPath("/demo"),
       current: pathname === "/demo",
     },
+    { label: "Pricing", href: appPath("/pricing"), current: pathname === "/pricing" },
     { label: "Docs", href: appPath("/docs"), current: pathname === "/docs" },
     ...(user?.isAdmin
       ? [

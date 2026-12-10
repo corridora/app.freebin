@@ -1,4 +1,5 @@
-export const DEFAULT_STORAGE_LIMIT_BYTES = 5 * 1024 * 1024;
+import { DEFAULT_STORAGE_LIMIT_BYTES } from "./limits.ts";
+export { DEFAULT_STORAGE_LIMIT_BYTES } from "./limits.ts";
 const ANONYMOUS_STORAGE_LIMIT_BYTES = 1024 * 1024;
 
 export function byteLength(...values: Array<string | null | undefined>) {

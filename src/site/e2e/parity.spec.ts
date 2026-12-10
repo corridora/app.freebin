@@ -71,7 +71,7 @@ test("public styling, SPA navigation, and mobile layout", async ({ page }) => {
     page.getByRole("link", { name: "Sign up", exact: true }).first(),
   ).toHaveAttribute("href", "/account?intent=signup");
   const navigation = page.getByRole("navigation", { name: "Main navigation", exact: true });
-  await expect(navigation.getByRole("link")).toHaveText(["Home", "Demo", "Docs"]);
+  await expect(navigation.getByRole("link")).toHaveText(["Home", "Demo", "Pricing", "Docs"]);
   await expect(page.locator("header").getByRole("link", { name: "Log in", exact: true })).toHaveAttribute("href", "/account");
   await expect(page.locator("header").getByRole("link", { name: "Create account", exact: true })).toHaveAttribute("href", "/account?intent=signup");
   const screenshot = page.getByRole("img", { name: /Freebin request results/ });
