@@ -15,7 +15,6 @@
     user = null,
     bins = [],
     organizations = [],
-    isHome = false,
   }: any = $props();
   const router = {
     push: (url: string) => navigate(url),
@@ -54,7 +53,7 @@
     `/manage${organizationId ? `?${new URLSearchParams({ organizationId })}` : ""}`,
   );
   let navigation = $derived([
-    ...(!isHome ? [{ label: "Home", href: appPath("/") }] : []),
+    { label: "Home", href: appPath("/"), current: pathname === "/" },
     ...(user
       ? [{
           label: "Bins & keys",
@@ -63,12 +62,11 @@
         }]
       : []),
     {
-      label: "Public demo",
+      label: "Demo",
       href: appPath("/demo"),
       current: pathname === "/demo",
     },
-    { label: "API docs", href: appPath("/docs"), current: pathname === "/docs" },
-    { label: "Terms", href: appPath("/terms"), current: pathname === "/terms" },
+    { label: "Docs", href: appPath("/docs"), current: pathname === "/docs" },
     ...(user?.isAdmin
       ? [
           {
@@ -143,7 +141,10 @@
     homeHref={appPath("/")}
     homeLabel="Freebin home"
     {navigation}
-    actions={user ? [] : [{ label: "Account", href: appPath("/account") }]}
+    actions={user ? [] : [
+      { label: "Log in", href: appPath("/account") },
+      { label: "Create account", href: appPath("/account?intent=signup"), tone: "primary" },
+    ]}
     mobileMenuLabel="Open navigation"
     mobileNavigationLabel="Mobile navigation"
   >

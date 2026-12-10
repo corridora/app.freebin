@@ -1,7 +1,11 @@
 <script lang="ts">
-  import './styles/Home.css';
-  import FeatureCard from './FeatureCard.svelte';
-  import ProductSection from './ProductSection.svelte';
+  import CtaBand from '@corridora/design-system/components/CtaBand.svelte';
+  import FeatureCard from '@corridora/design-system/components/FeatureCard.svelte';
+  import FeatureGrid from '@corridora/design-system/components/FeatureGrid.svelte';
+  import FeatureSection from '@corridora/design-system/components/FeatureSection.svelte';
+  import MarketingActions from '@corridora/design-system/components/MarketingActions.svelte';
+  import MarketingHero from '@corridora/design-system/components/MarketingHero.svelte';
+  import MarketingStepList from '@corridora/design-system/components/MarketingStepList.svelte';
   import requestResults from '../../../static/images/request-results.png';
 
   let {
@@ -40,7 +44,7 @@
     {
       title: "Capture everything.",
       description:
-        "See what a sender delivered and available as you test your integration.",
+        "See what a sender delivered as you test your integration.",
     },
   ];
   const integrations = [
@@ -60,6 +64,10 @@
         "Bins are private by default, assign collaborators, and revoke when needed.",
     },
   ];
+  const actions = $derived([
+    { label: primaryLabel, href: primaryHref, tone: 'primary' as const },
+    { label: 'Explore the demo', href: demoHref },
+  ]);
 </script>
 
 <svelte:head>
@@ -70,151 +78,72 @@
   />
 </svelte:head>
 <svelte:element this={landmark ? 'main' : 'div'} data-view="Home" class="freebin-product">
-  <section class="product-hero" aria-labelledby="freebin-title">
-    <div class="product-inner">
-      <div class="product-hero-grid">
-        <div class="product-hero-copy">
-          <nav class="product-breadcrumb" aria-label="Breadcrumb">
-            <a href="https://corridora.ai/">Corridora</a>
-            <span aria-hidden="true">/</span>
-            <span aria-current="page">Freebin</span>
-          </nav>
-          <h1 id="freebin-title">
-            <span>See exactly</span>
-            <span>
-              <span class="product-highlight">
-                <svg
-                  viewBox="0 0 200 40"
-                  preserveAspectRatio="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M3 9 C30 6 62 8.5 96 6.8 S160 7.6 196 5.6 C199 12 199.5 26 197 34.5 C166 36.2 132 34.4 100 35.6 S38 34.6 4 36 C1 27 1.2 15 3 9 Z"
-                  ></path>
-                </svg>
-                what arrived.
-              </span>
-            </span>
-          </h1>
-          <p class="product-lede">
-            Capture HTTP requests, inspect webhook payloads, and replay traffic
-            while you build. Freebin gives your integration visibility from from
-            the start.
-          </p>
-          <div class="product-actions" role="group" aria-label="Get started">
-            <a class="product-primary" href={primaryHref}>
-              {primaryLabel}
-            </a>
-            <a href={demoHref}>Explore the demo</a>
-          </div>
-        </div>
-        <figure class="product-screenshot">
-          <img
-            src={requestResults}
-            alt="Freebin request results showing captured webhooks and an expanded order request with headers and JSON payload."
-            width={1320}
-            height={910}
-            fetchpriority="high"
-          />
-          <figcaption>
-            Captured requests, headers, and payloads in one view.
-          </figcaption>
-        </figure>
-      </div>
-      <div class="product-foundation">
-        <p>Built for integration work</p>
-        <span>Private bins</span>
-        <span>Live request inspection</span>
-        <span>REST API, CLI, and MCP</span>
-      </div>
-    </div>
-  </section>
-  <ProductSection
-    id="capabilities"
-    eyebrow="Webhook debugging"
-    title="Work with the full request."
-  >
-    <div class="product-grid">
-      {#each capabilities as item}
-        <FeatureCard {...item}></FeatureCard>
-      {/each}
-    </div>
-  </ProductSection>
-  <ProductSection
-    id="workflow"
-    sunken
-    eyebrow="Capture and see"
-    title="A shorter path."
-  >
-    <ol class="product-steps" aria-label="Freebin debugging workflow">
-      {#each workflow as item, index}
-        <li>
-          <span class="product-step-number" aria-hidden="true">
-            {String(index + 1).padStart(2, "0")}
-          </span>
-          <h3>{item.title}</h3>
-          <p>{item.description}</p>
-        </li>
-      {/each}
-    </ol>
-  </ProductSection>
-  <ProductSection
-    id="integrations"
-    eyebrow="Fits your workflow"
-    title="Inspect it all. Automate as needed."
-  >
-    <div class="product-grid">
-      {#each integrations as item}
-        <FeatureCard {...item}></FeatureCard>
-      {/each}
-    </div>
-  </ProductSection>
-  <ProductSection
-    id="by-corridora"
-    sunken
-    columns
-    eyebrow="Built by Corridora"
+  <MarketingHero titleLines={['See exactly', 'what arrived.']} highlight="what arrived."
+    descriptionLines={['Capture HTTP requests, inspect webhook payloads, and replay traffic while you build. Freebin gives your integration visibility from the start.']}
+    {actions} breadcrumb={[{ label: 'Corridora', href: 'https://corridora.ai/' }, { label: 'Freebin' }]}
+    foundationLabel="Built for integration work"
+    foundationItems={['Private bins', 'Live request inspection', 'REST API, CLI, and MCP']}>
+    {#snippet visual()}
+      <figure class="product-screenshot">
+        <img src={requestResults} width={1320} height={910} fetchpriority="high"
+          alt="Freebin request results showing captured webhooks and an expanded order request with headers and JSON payload." />
+        <figcaption>Captured requests, headers, and payloads in one view.</figcaption>
+      </figure>
+    {/snippet}
+  </MarketingHero>
+
+  <FeatureSection id="capabilities" eyebrow="Webhook debugging" title="Work with the full request.">
+    <FeatureGrid columns={3}>
+      {#each capabilities as item (item.title)}<FeatureCard {...item} />{/each}
+    </FeatureGrid>
+  </FeatureSection>
+
+  <FeatureSection id="workflow" tone="sunken" eyebrow="Capture and see" title="A shorter path.">
+    <MarketingStepList steps={workflow} layout="columns" label="Freebin debugging workflow" />
+  </FeatureSection>
+
+  <FeatureSection id="integrations" eyebrow="Fits your workflow" title="Inspect it all. Automate as needed.">
+    <FeatureGrid columns={3}>
+      {#each integrations as item (item.title)}<FeatureCard {...item} />{/each}
+    </FeatureGrid>
+  </FeatureSection>
+
+  <FeatureSection id="by-corridora" tone="sunken" layout="columns" eyebrow="Built by Corridora"
     title="A focused tool for the requests between systems."
-    description="Corridora builds tools for understanding how software behaves. Freebin brings that focus to incoming HTTP traffic and webhook integrations."
-  >
-    <article class="product-card">
-      <h3>Open source. Ready for your own environment.</h3>
-      <p>
-        Use the hosted Freebin service, run it locally, or deploy your own
-        instance. The source is available under the MIT license.
-      </p>
-      <a class="product-text-link" href="https://github.com/corridora/freebin">
-        Explore Freebin on GitHub <span aria-hidden="true">→</span>
-      </a>
-    </article>
-  </ProductSection>
-  <ProductSection
-    id="getting-started"
-    title="Start with a capture."
-    description="Explore the public demo, then use the documentation to connect your own sender or set up a local instance."
-  >
-    <div class="product-actions" role="group" aria-label="Freebin resources">
-      <a href={demoHref}>Explore the demo</a>
-      <a href={docsHref}>Read the docs</a>
-    </div>
-  </ProductSection>
-  <section class="product-cta" aria-labelledby="freebin-cta-title">
-    <div class="product-inner">
-      <p>Freebin by Corridora</p>
-      <h2 id="freebin-cta-title">Give your next webhook a place to land.</h2>
-      <p>
-        Inspect the request, check the content, and get your integration
-        working.
-      </p>
-      <div
-        class="product-actions"
-        role="group"
-        aria-label="Give your next webhook a place to land."
-      >
-        <a class="product-primary" href={primaryHref}>
-          {primaryLabel}
-        </a>
-      </div>
-    </div>
-  </section>
+    description="Corridora builds tools for understanding how software behaves. Freebin brings that focus to incoming HTTP traffic and webhook integrations.">
+    <FeatureCard title="Open source. Ready for your own environment."
+      description="Use the hosted Freebin service, run it locally, or deploy your own instance. The source is available under the MIT license."
+      link={{ label: 'Explore Freebin on GitHub', href: 'https://github.com/corridora/freebin' }} />
+  </FeatureSection>
+
+  <FeatureSection id="getting-started" spacing="sm" title="Start with a capture."
+    description="Explore the public demo, then use the documentation to connect your own sender or set up a local instance.">
+    <MarketingActions label="Freebin resources" actions={[
+      { label: 'Explore the demo', href: demoHref },
+      { label: 'Read the docs', href: docsHref },
+    ]} />
+  </FeatureSection>
+
+  <CtaBand eyebrow="Freebin by Corridora" title="Give your next webhook a place to land."
+    description="Inspect the request, check the content, and get your integration working."
+    actions={[{ label: primaryLabel, href: primaryHref, tone: 'primary' }]} />
 </svelte:element>
+
+<style>
+  .product-screenshot { min-width: 0; margin: 0; }
+  .product-screenshot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: var(--control-border-width) solid var(--line-strong);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-lg);
+  }
+  .product-screenshot figcaption {
+    margin-top: var(--space-4);
+    color: var(--muted);
+    font-size: var(--font-size-ui);
+    line-height: var(--line-height-small);
+    text-align: center;
+  }
+</style>
