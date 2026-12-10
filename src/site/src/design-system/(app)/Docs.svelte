@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { routes } from '../../../routes.js';
   import { appPath } from "@/mount-path.js";
   import "./styles/Docs.css";
   let { data = {}, form }: any = $props();
@@ -324,7 +325,7 @@
       <h1>{"API documentation"}</h1>
       <p class="lede">
         {"Use the REST API to create bins, capture and inspect HTTP requests, configure responses, and replay traffic. This reference includes authentication requirements, a Node.js CLI, client examples, and an OpenAPI 3.1 specification. Bin creation requires acceptance of the "}
-        <a href={"https://corridora.ai/terms"}>{"Terms and Conditions"}</a>
+        <a href={routes.publicTerms}>{"Terms and Conditions"}</a>
         {"."}
       </p>
 

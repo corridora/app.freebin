@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { routes } from '../../../routes.js';
   import CtaBand from '@corridora/design-system/components/CtaBand.svelte';
   import FeatureCard from '@corridora/design-system/components/FeatureCard.svelte';
   import FeatureGrid from '@corridora/design-system/components/FeatureGrid.svelte';
@@ -9,8 +10,8 @@
   import requestResults from '../../../static/images/request-results.png';
 
   let {
-    primaryLabel = 'Open Freebin', primaryHref = 'https://corridora.ai/freebin',
-    demoHref = 'https://corridora.ai/freebin/demo', docsHref = 'https://corridora.ai/freebin/docs',
+    primaryLabel = 'Open Freebin', primaryHref = routes.freebin,
+    demoHref = routes.freebinDemo, docsHref = routes.freebinDocs,
     landmark = false,
   }: { primaryLabel?: string; primaryHref?: string; demoHref?: string; docsHref?: string; landmark?: boolean } = $props();
   const capabilities = [
@@ -80,7 +81,7 @@
 <svelte:element this={landmark ? 'main' : 'div'} data-view="Home" class="freebin-product">
   <MarketingHero titleLines={['See exactly', 'what arrived.']} highlight="what arrived."
     descriptionLines={['Capture HTTP requests, inspect webhook payloads, and replay traffic while you build. Freebin gives your integration visibility from the start.']}
-    {actions} breadcrumb={[{ label: 'Corridora', href: 'https://corridora.ai/' }, { label: 'Freebin' }]}
+    {actions} breadcrumb={[{ label: 'Corridora', href: routes.corporateHome }, { label: 'Freebin' }]}
     foundationLabel="Built for integration work"
     foundationItems={['Private bins', 'Live request inspection', 'REST API, CLI, and MCP']}>
     {#snippet visual()}

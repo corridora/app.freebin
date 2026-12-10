@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { routes, appRoutes } from '../../../routes.js';
   import MarketingFooter from "@corridora/design-system/components/MarketingFooter.svelte";
   import { appPath } from "@/mount-path.js";
   import ProductBrand from "./ProductBrand.svelte";
@@ -11,32 +12,32 @@
     {
       heading: "CBT",
       links: [
-        { label: "Home", href: "https://app.corridora.ai/cbt" },
-        { label: "Pricing", href: "https://corridora.ai/cbt/plans" },
-        { label: "Features", href: "https://corridora.ai/cbt/features" },
-        { label: "Terms and Conditions", href: "https://corridora.ai/terms" },
-        { label: "Docs", href: "https://corridora.ai/cbt/docs" },
+        { label: "Home", href: routes.telescopeApp },
+        { label: "Pricing", href: routes.telescopePlans },
+        { label: "Features", href: routes.telescopeFeatures },
+        { label: "Terms and Conditions", href: routes.publicTerms },
+        { label: "Docs", href: routes.telescopeDocs },
       ],
     },
     {
       heading: "Freebin",
       links: [
-        { label: "Home", href: appPath("/") },
-        { label: "Pricing", href: appPath("/pricing") },
-        { label: "Features", href: appPath("/#capabilities") },
-        { label: "Terms and Conditions", href: "https://corridora.ai/terms" },
-        { label: "Docs", href: appPath("/docs") },
+        { label: "Home", href: appPath(appRoutes.home) },
+        { label: "Pricing", href: appPath(appRoutes.pricing) },
+        { label: "Features", href: appPath(appRoutes.features) },
+        { label: "Terms and Conditions", href: routes.publicTerms },
+        { label: "Docs", href: appPath(appRoutes.docs) },
       ],
     },
     {
       heading: "Corridora",
-      links: [{ label: "Home", href: "https://corridora.ai/" }],
+      links: [{ label: "Home", href: routes.corporateHome }],
     },
     {
       heading: "Company",
       links: [
-        { label: "Blog", href: "https://corridora.ai/blog" },
-        { label: "Contact us", href: "https://corridora.ai/contact" },
+        { label: "Blog", href: routes.corporateBlog },
+        { label: "Contact us", href: routes.publicContact },
       ],
     },
   ];
@@ -45,7 +46,7 @@
 <div data-view="Footer">
   <MarketingFooter
     brandName="Freebin"
-    homeHref={appPath("/")}
+    homeHref={appPath(appRoutes.home)}
     taglineLines={["Built for developers."]}
     {columns}
     copyright={`© ${new Date().getFullYear()} freebin.org`}
