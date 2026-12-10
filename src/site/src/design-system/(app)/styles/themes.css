@@ -1,4 +1,4 @@
-/* The pinned package predates Corridora's switch to system typography. */
+/* Retain the system typography and compatibility names used by Freebin. */
 :root {
   color-scheme: light;
   --font-sans:

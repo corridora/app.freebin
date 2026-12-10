@@ -17,9 +17,10 @@ The site loads `@corridora/design-system/styles.css` for foundations, controls,
 semantic colors, and themes. Header and footer adapters use the package's
 `MarketingHeader` and `MarketingFooter`; Freebin supplies its brand, mounted
 links, bin actions, and account controls. Product pages use shared typography
-and layout tokens. The small `styles/themes.css` adapter applies Corridora's
-current system font stacks because the pinned package still declares the older
-web fonts. Do not reintroduce separate font downloads or copied frame styles.
+and layout tokens. Account panel headers use the shared panel header background
+and ink tokens. The small `styles/themes.css` adapter retains Freebin's theme
+mapping and system font stacks. Do not reintroduce separate font downloads or
+copied frame styles.
 
 ## Product presentation ownership
 

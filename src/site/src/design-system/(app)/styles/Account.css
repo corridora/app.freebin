@@ -327,6 +327,8 @@
   justify-content: space-between;
   gap: 16px;
   padding: 20px;
+  background: var(--panel-header-bg);
+  color: var(--panel-header-ink);
 }
 [data-view="Account"] .panel-header h2 {
   display: flex;
