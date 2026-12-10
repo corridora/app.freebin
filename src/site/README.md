@@ -68,6 +68,10 @@ are in `static/`. D1 migrations remain in `migrations/`.
 Profile links open the central `/freebin/profile` page with Freebin branding,
 navigation, and footer. Corridora continues to own profile data and account changes.
 
+The `/terms` page owns the shared Terms and Conditions for Freebin and CBT.
+Freebin uses a mount-aware local footer link; CBT app, run-location, and corporate
+footers link to `https://freebin.org/terms`.
+
 The `/docs` page serves Freebin-specific help. Set `FREEBIN_DOCS_URL` to an
 HTTPS URL ending in `/docs/freebin/` to link to the public documentation site.
 
