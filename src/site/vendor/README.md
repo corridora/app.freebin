@@ -1,6 +1,8 @@
 # Shared presentation packages
 
-The site and VS Code extension install these reviewed archives directly:
+The site installs `@corridora/design-system@1.0.1` from npm for shared system
+typography and marketing components. It retains the Waterfall archive below.
+The VS Code extension continues to install these reviewed archives directly:
 
 - `corridora-design-system-0.1.1-rc.0.tgz` contains
   `@corridora/design-system@0.1.1-rc.0` under the MIT license. Its component source
@@ -15,7 +17,7 @@ checksums are:
 - Design system: `e4a642fac3b866370b398af695762de5994ba31eff025068d446bd0665ace6de`
 - Waterfall: `4c4e051bd0a054416a47330a24780aa982312e239a009fc5f144b5764f919843`
 
-Both consumers explicitly pin both archives. The direct Waterfall file dependency
+The extension explicitly pins both archives. The direct Waterfall file dependency
 satisfies the design system's versioned dependency before the npm release is
 published. A fresh checkout needs neither a sibling repository nor a preloaded
 npm cache. Keeping both archives here also includes them in the site's Docker

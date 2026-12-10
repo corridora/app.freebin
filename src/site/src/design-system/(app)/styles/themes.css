@@ -1,10 +1,6 @@
 /* Retain the system typography and compatibility names used by Freebin. */
 :root {
   color-scheme: light;
-  --font-sans:
-    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-display: var(--font-sans);
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   /* Compatibility names used by Freebin's product components. */
   --radius-md: var(--radius);
   --code-ink: var(--ink);

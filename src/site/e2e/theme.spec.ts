@@ -24,7 +24,7 @@ test("Classic and Dark retain layout and persist through navigation and reload",
   await page.evaluate(() => document.fonts.ready);
   const geometry = () =>
     page
-      .locator(".product-hero, .product-section, .product-cta, .marketing-header")
+      .locator(".marketing-hero, .feature-section, .cta-band, .marketing-header")
       .evaluateAll((nodes) =>
         nodes.map((node) => {
           const { x, y, width, height } = node.getBoundingClientRect();
@@ -47,7 +47,7 @@ test("Classic and Dark retain layout and persist through navigation and reload",
   );
   await page
     .getByRole("navigation", { name: "Main navigation" })
-    .getByRole("link", { name: "API docs", exact: true })
+    .getByRole("link", { name: "Docs", exact: true })
     .click();
   await expect(page).toHaveURL(/\/docs$/);
   await expect(toggle).toHaveAttribute("aria-pressed", "true");

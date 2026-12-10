@@ -38,7 +38,7 @@ async function openAccount(page: Page) {
   await loginWithCorridora(page.request, `privacy-${Date.now()}@example.test`);
   await page
     .locator("header.marketing-header")
-    .getByRole("link", { name: "Account", exact: true })
+    .getByRole("link", { name: "Log in", exact: true })
     .click();
   await expect(
     page.getByRole("region", { name: "Privacy preferences", exact: true }),
@@ -92,7 +92,7 @@ test("experiment RUM waits for consent and initializes once across soft navigati
     .toBe("granted");
   await page
     .getByRole("navigation", { name: "Main navigation" })
-    .getByRole("link", { name: "API docs", exact: true })
+    .getByRole("link", { name: "Docs", exact: true })
     .click();
   await expect(page.locator('[data-view="Docs"]')).toBeVisible();
   expect(await page.evaluate(() => (window as any).__rumCalls.length)).toBe(1);

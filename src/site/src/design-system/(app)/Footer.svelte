@@ -11,7 +11,7 @@
     {
       heading: "Freebin",
       links: [
-        { label: "API docs", href: appPath("/docs") },
+        { label: "Docs", href: appPath("/docs") },
         { label: "Terms and Conditions", href: appPath("/terms") },
       ],
     },

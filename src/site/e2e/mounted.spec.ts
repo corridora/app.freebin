@@ -44,13 +44,13 @@ test("mounted pages, assets, demo capture, documentation, and sign-in form work"
   );
   expect(capture.headers()["x-freebin-captured"]).toBe("true");
   await page
-    .getByRole("link", { name: "API docs", exact: true })
+    .getByRole("link", { name: "Docs", exact: true })
     .first()
     .click();
   await expect(page).toHaveURL(/\/freebin\/docs$/);
   expect((await page.request.get("/freebin/openapi.yaml")).status()).toBe(200);
   await page
-    .getByRole("link", { name: "Account", exact: true })
+    .getByRole("link", { name: "Log in", exact: true })
     .first()
     .click();
   await expect(

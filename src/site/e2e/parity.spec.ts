@@ -39,6 +39,7 @@ test.afterAll(async () => {
 });
 
 test("public styling, SPA navigation, and mobile layout", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
@@ -69,11 +70,10 @@ test("public styling, SPA navigation, and mobile layout", async ({ page }) => {
   await expect(
     page.getByRole("link", { name: "Sign up", exact: true }).first(),
   ).toHaveAttribute("href", "/account?intent=signup");
-  await expect(
-    page.locator(
-      'a[href="/"], a[href="https://freebin.org/"], a[href="https://www.freebin.org/"]',
-    ),
-  ).toHaveCount(2);
+  const navigation = page.getByRole("navigation", { name: "Main navigation", exact: true });
+  await expect(navigation.getByRole("link")).toHaveText(["Home", "Demo", "Docs"]);
+  await expect(page.locator("header").getByRole("link", { name: "Log in", exact: true })).toHaveAttribute("href", "/account");
+  await expect(page.locator("header").getByRole("link", { name: "Create account", exact: true })).toHaveAttribute("href", "/account?intent=signup");
   const screenshot = page.getByRole("img", { name: /Freebin request results/ });
   await expect(screenshot).toBeVisible();
   await expect(screenshot).toHaveJSProperty("naturalWidth", 1320);
@@ -90,7 +90,7 @@ test("public styling, SPA navigation, and mobile layout", async ({ page }) => {
   });
   await page
     .getByRole("navigation", { name: "Main navigation" })
-    .getByRole("link", { name: "API docs", exact: true })
+    .getByRole("link", { name: "Docs", exact: true })
     .click();
   await expect(page.locator('[data-view="Docs"]')).toBeVisible();
   expect(await page.evaluate(() => (window as any).spaMarker)).toBe(
@@ -107,7 +107,7 @@ test("public styling, SPA navigation, and mobile layout", async ({ page }) => {
   });
   const mobileMenu = page.locator(".marketing-mobile > summary");
   const mobileDocs = mobileNavigation.getByRole("link", {
-    name: "API docs",
+    name: "Docs",
     exact: true,
   });
   await expect(mobileMenu).toBeVisible();
@@ -128,6 +128,7 @@ test("public styling, SPA navigation, and mobile layout", async ({ page }) => {
   await expect(mobileDocs).toBeVisible();
   await outsideMenu.click();
   await expect(page.locator(".marketing-mobile")).not.toHaveAttribute("open");
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
     path: "artifacts/baseline/home-mobile.png",
     fullPage: true,
@@ -745,4 +746,17 @@ test("bin creation and logout navigate within the SPA and clear private UI data"
     "session-transition",
   );
   await page.close();
+});
+
+
+test("keyboard users can skip the header and enter the page content", async ({ page }) => {
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  const skip = page.getByRole("link", { name: "Skip to content", exact: true });
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#page-content")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".marketing-breadcrumb a")).toBeFocused();
 });
