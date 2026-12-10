@@ -96,7 +96,7 @@ For an OAuth-capable MCP client, configure the instance's `/mcp` URL:
 {
   "mcpServers": {
     "freebin": {
-      "url": "https://freebin.org/mcp"
+      "url": "https://corridora.ai/freebin/mcp"
     }
   }
 }
