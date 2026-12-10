@@ -91,7 +91,7 @@ test("profile header truncates inline details and switches workspace and theme",
   expect(Math.abs(alignment[0] - alignment[1])).toBeLessThan(2);
   await expect(
     menu.getByRole("link", { name: "Profile", exact: true }),
-  ).toHaveAttribute("href", user.profileHref);
+  ).toHaveCount(0);
   await menu
     .getByRole("combobox", { name: "Theme", exact: true })
     .selectOption("dark");
