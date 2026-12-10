@@ -9,21 +9,34 @@
   }: { isHome?: boolean; appVersion?: string; appVersionUrl?: string } = $props();
   const columns = [
     {
-      heading: "Freebin",
+      heading: "CBT",
       links: [
-        { label: "Docs", href: appPath("/docs") },
-        { label: "Terms and Conditions", href: appPath("/terms") },
+        { label: "Home", href: "https://app.corridora.ai/cbt" },
+        { label: "Pricing", href: "https://corridora.ai/cbt/plans" },
+        { label: "Features", href: "https://corridora.ai/cbt/features" },
+        { label: "Terms and Conditions", href: "https://freebin.org/terms" },
+        { label: "Docs", href: "https://corridora.ai/cbt/docs" },
       ],
     },
     {
-      heading: "Resources",
-      links: [{ label: "GitHub", href: "https://github.com/corridora/freebin" }],
+      heading: "Freebin",
+      links: [
+        { label: "Home", href: appPath("/") },
+        { label: "Pricing", href: appPath("/pricing") },
+        { label: "Features", href: appPath("/#capabilities") },
+        { label: "Terms and Conditions", href: appPath("/terms") },
+        { label: "Docs", href: appPath("/docs") },
+      ],
+    },
+    {
+      heading: "Corridora",
+      links: [{ label: "Home", href: "https://corridora.ai/" }],
     },
     {
       heading: "Company",
       links: [
-        { label: "Corridora", href: "https://www.corridora.ai" },
-        { label: "Blog", href: "https://www.corridora.ai/blog" },
+        { label: "Blog", href: "https://corridora.ai/blog" },
+        { label: "Contact us", href: "https://corridora.ai/contact" },
       ],
     },
   ];

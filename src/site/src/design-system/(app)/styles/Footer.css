@@ -2,3 +2,8 @@
 [data-view="Footer"] .product-brand-accent {
   stroke: var(--marketing-chrome-ink);
 }
+@media (min-width: 981px) {
+  [data-view="Footer"] .marketing-footer-grid {
+    grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr));
+  }
+}
