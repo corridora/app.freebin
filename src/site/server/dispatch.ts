@@ -99,7 +99,7 @@ export async function dispatch(
         event.url = target;
         event.params = matchPath(page.path, target.pathname)!;
         response = Response.json(await page.loader(event));
-      } else if (["/docs", "/terms"].includes(target.pathname))
+      } else if (["/docs", "/terms", "/pricing"].includes(target.pathname))
         response = Response.json({});
       else throw new HttpError(404, "Page unavailable");
     } else if (
@@ -149,7 +149,7 @@ export async function dispatch(
       else {
         routeId =
           pages.find((item) => matchPath(item.path, url.pathname))?.path ||
-          (["/docs", "/terms"].includes(url.pathname)
+          (["/docs", "/terms", "/pricing"].includes(url.pathname)
             ? url.pathname
             : "/[...path]");
         response = await frontend(createPageContext(event));

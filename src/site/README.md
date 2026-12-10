@@ -19,7 +19,8 @@ semantic colors, and themes. Header and footer adapters use the package's
 links, bin actions, and account controls. Product pages use shared typography
 and layout tokens. The landing page composes the shared marketing hero, sections,
 cards, workflow list, actions, and closing banner. Header links follow Home,
-product actions, Demo, and Docs; signed-out users get Log in and Create account.
+product actions, Demo, Pricing, and Docs; signed-out users get Log in and Create account.
+A Pricing link opens `/pricing`, with a centered Free plan showing the shared retained-data cap and capture rate limit. The route and header link also work under `/freebin`.
 A keyboard skip link focuses the page content before its first interactive item. Account panel headers use the shared panel header background
 and ink tokens. The small `styles/themes.css` adapter retains Freebin's theme
 mapping and system font stacks. Do not reintroduce separate font downloads or
@@ -82,7 +83,7 @@ HTTPS URL ending in `/docs/freebin/` to link to the public documentation site.
 
 | Route                                          | Purpose                                                                                                  |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `/`, `/docs`, `/terms`                         | Homepage, developer documentation, and terms.                                                            |
+| `/`, `/pricing`, `/docs`, `/terms`             | Homepage, Free plan pricing, developer documentation, and terms.                                         |
 | `/account`                                     | Corridora sign-in, Freebin bins, API keys, collaboration, and workspace management.                       |
 | `/manage`                                      | Bin and key management with workspace selection, search, bin deletion, and key revocation. Requires sign-in. |
 | `/api/auth/login?termsAccepted=true`            | Starts Corridora browser sign-in after accepting Freebin's terms.                                       |

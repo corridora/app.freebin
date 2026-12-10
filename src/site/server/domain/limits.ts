@@ -1,0 +1,2 @@
+export const DEFAULT_STORAGE_LIMIT_BYTES = 5 * 1024 * 1024;
+export const CAPTURE_RATE_LIMIT_RPS = 20;
