@@ -5,7 +5,7 @@
   "license": "MIT",
   "dependencies": {
     "@cloudflare/workers-oauth-provider": "1.2.4",
-    "@corridora/design-system": "1.0.1",
+    "@corridora/design-system": "1.0.2",
     "@corridora/waterfall": "file:vendor/corridora-waterfall-0.1.3.tgz",
     "@modelcontextprotocol/sdk": "1.32.1",
     "@modelcontextprotocol/server": "2.3.1",
