@@ -72,9 +72,9 @@ are in `static/`. D1 migrations remain in `migrations/`.
 Profile links open the central `/freebin/profile` page with Freebin branding,
 navigation, and footer. Corridora continues to own profile data and account changes.
 
-The `/terms` page owns the shared Terms and Conditions for Freebin and CBT.
-Freebin uses a mount-aware local footer link; CBT app, run-location, and corporate
-footers link to `https://freebin.org/terms`.
+The corporate site owns the shared Terms and Conditions for Corridora, Freebin,
+and CBT at `https://corridora.ai/terms`. All product links use that URL. Legacy
+Freebin `/terms` URLs (including mounted `/freebin/terms`) redirect there with 308.
 
 The `/docs` page serves Freebin-specific help. Set `FREEBIN_DOCS_URL` to an
 HTTPS URL ending in `/docs/freebin/` to link to the public documentation site.
@@ -83,7 +83,8 @@ HTTPS URL ending in `/docs/freebin/` to link to the public documentation site.
 
 | Route                                          | Purpose                                                                                                  |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `/`, `/pricing`, `/docs`, `/terms`             | Homepage, Free plan pricing, developer documentation, and terms.                                         |
+| `/`, `/pricing`, `/docs`                       | Homepage, Free plan pricing, and developer documentation.                                         |
+| `/terms`                                      | Permanent redirect to the shared corporate policy at `https://corridora.ai/terms`.                         |
 | `/account`                                     | Corridora sign-in, Freebin bins, API keys, collaboration, and workspace management.                       |
 | `/manage`                                      | Bin and key management with workspace selection, search, bin deletion, and key revocation. Requires sign-in. |
 | `/api/auth/login?termsAccepted=true`            | Starts Corridora browser sign-in after accepting Freebin's terms.                                       |

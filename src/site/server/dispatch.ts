@@ -26,6 +26,12 @@ export async function dispatch(
   const startedAt = Date.now(),
     url = new URL(request.url);
   url.pathname = internalPath(url.pathname);
+  // Both standalone and mounted legacy URLs share the corporate policy.
+  if (/^\/terms\/?$/.test(url.pathname)) {
+    return ["GET", "HEAD"].includes(request.method)
+      ? Response.redirect("https://corridora.ai/terms", 308)
+      : new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
+  }
   const traceContext = createServerTraceContext(
     request.headers.get("traceparent"),
   );
@@ -99,7 +105,7 @@ export async function dispatch(
         event.url = target;
         event.params = matchPath(page.path, target.pathname)!;
         response = Response.json(await page.loader(event));
-      } else if (["/docs", "/terms", "/pricing"].includes(target.pathname))
+      } else if (["/docs", "/pricing"].includes(target.pathname))
         response = Response.json({});
       else throw new HttpError(404, "Page unavailable");
     } else if (
@@ -149,7 +155,7 @@ export async function dispatch(
       else {
         routeId =
           pages.find((item) => matchPath(item.path, url.pathname))?.path ||
-          (["/docs", "/terms", "/pricing"].includes(url.pathname)
+          (["/docs", "/pricing"].includes(url.pathname)
             ? url.pathname
             : "/[...path]");
         response = await frontend(createPageContext(event));

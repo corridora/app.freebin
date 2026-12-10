@@ -16,8 +16,11 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     for (const product of ["CBT", "Freebin"]) {
       await expect(footer.getByRole("navigation", { name: product, exact: true }).getByRole("link")).toHaveText(productLinks);
     }
+    for (const product of ["CBT", "Freebin"]) {
+      await expect(footer.getByRole("navigation", { name: product, exact: true }).getByRole("link", { name: "Terms and Conditions", exact: true })).toHaveAttribute("href", "https://corridora.ai/terms");
+    }
     const freebin = footer.getByRole("navigation", { name: "Freebin", exact: true });
-    for (const [label, path] of [["Home", "/"], ["Pricing", "/pricing"], ["Features", "/#capabilities"], ["Terms and Conditions", "/terms"], ["Docs", "/docs"]]) {
+    for (const [label, path] of [["Home", "/"], ["Pricing", "/pricing"], ["Features", "/#capabilities"], ["Docs", "/docs"]]) {
       await expect(freebin.getByRole("link", { name: label, exact: true })).toHaveAttribute("href", `${base}${path}`);
     }
     await expect(footer.getByRole("navigation", { name: "Corridora", exact: true }).getByRole("link")).toHaveText(["Home"]);
@@ -32,3 +35,15 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     await footer.screenshot({ path: testInfo.outputPath("footer.png") });
   });
 }
+
+test("legacy terms URLs permanently redirect to the shared corporate policy", async ({ request }) => {
+  for (const method of ["GET", "HEAD"]) {
+    for (const path of ["/terms", "/terms/"]) {
+      const response = await request.fetch(`${base}${path}?source=legacy`, { method, maxRedirects: 0 });
+      expect(response.status()).toBe(308);
+      expect(response.headers().location).toBe("https://corridora.ai/terms");
+    }
+  }
+  const response = await request.post(`${base}/terms`, { maxRedirects: 0 });
+  expect(response.status()).toBe(405);
+});
