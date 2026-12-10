@@ -324,7 +324,7 @@
       <h1>{"API documentation"}</h1>
       <p class="lede">
         {"Use the REST API to create bins, capture and inspect HTTP requests, configure responses, and replay traffic. This reference includes authentication requirements, a Node.js CLI, client examples, and an OpenAPI 3.1 specification. Bin creation requires acceptance of the "}
-        <a href={appPath("/terms")}>{"Terms and Conditions"}</a>
+        <a href={"https://corridora.ai/terms"}>{"Terms and Conditions"}</a>
         {"."}
       </p>
 

@@ -998,7 +998,7 @@
           <label class="terms-check">
             <input type="checkbox" name="termsAccepted" value="true" required />
             {" I agree to the "}
-            <a href={appPath("/terms")}>{"Terms and Conditions"}</a>
+            <a href={"https://corridora.ai/terms"}>{"Terms and Conditions"}</a>
             {"."}
           </label>
           {#if data.authError || error}
