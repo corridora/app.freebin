@@ -50,19 +50,25 @@ paths:
     get:
       tags: [Authentication]
       summary: Start Corridora sign-in
-      description: After Freebin terms consent, creates a short-lived HttpOnly browser proof and redirects to Corridora sign-in. The signup intent starts verified Corridora registration. Both flows return through the browser-bound continuation.
+      description: Creates a short-lived HttpOnly browser proof. Interactive sign-in requires terms consent and the signup intent starts verified Corridora registration. Automatic product entry uses prompt=none to reuse an existing Corridora session without displaying a login or consent screen; anonymous visitors return without a session. All flows use the browser-bound continuation.
       operationId: startCorridoraLogin
       security: []
       parameters:
         - name: termsAccepted
           in: query
-          required: true
+          description: Required for interactive login and signup; omitted for prompt=none.
           schema:
             type: string
             const: "true"
+        - name: prompt
+          in: query
+          description: Check only for an existing Corridora browser session; cannot be combined with signup intent or termsAccepted.
+          schema:
+            type: string
+            const: none
         - name: returnTo
           in: query
-          description: Return to /account or a pending /oauth/authorize? query. External URLs, fragments, backslashes, and whitespace are rejected.
+          description: Return to /, /account, /manage, or a pending /oauth/authorize? query. External URLs, fragments, backslashes, and whitespace are rejected.
           schema:
             type: string
             maxLength: 4096
@@ -118,26 +124,32 @@ paths:
     get:
       tags: [Authentication]
       summary: Complete Corridora sign-in
-      description: Exchanges a one-time central code using the initiating browser's HttpOnly proof. Requires the matching return path and a verified Corridora identity. Successful sign-in sets a host-only Freebin session cookie and clears the proof. Linking existing Freebin data additionally requires the browser's unexpired legacy account proof.
+      description: Exchanges a one-time central code using the initiating browser's HttpOnly proof. Requires the matching return path and a verified Corridora identity. Successful sign-in sets a host-only Freebin session cookie and clears the proof. A passive check may instead return error=login_required; its matching browser proof is required and no session is created. Linking existing Freebin data additionally requires the browser's unexpired legacy account proof.
       operationId: completeCorridoraLogin
       security: []
       parameters:
         - name: code
           in: query
-          required: true
+          description: Required unless a passive check returns error=login_required.
           schema:
             type: string
             pattern: "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
+        - name: error
+          in: query
+          description: Accepted only for an initiated passive check, in place of code.
+          schema:
+            type: string
+            enum: [login_required]
         - name: returnTo
           in: query
           required: true
-          description: Must match the /account or pending /oauth/authorize? return path used to start this sign-in.
+          description: Must match the /, /account, /manage, or pending /oauth/authorize? return path used to start this sign-in.
           schema:
             type: string
             maxLength: 4096
       responses:
         "303":
-          description: Signed in; continue to the approved local return path.
+          description: Continue to the approved local return path after sign-in, or render anonymously after a passive check.
           headers:
             Location:
               schema:
@@ -178,8 +190,8 @@ paths:
   /api/auth/logout:
     post:
       tags: [Authentication]
-      summary: Sign out of Freebin
-      description: Revokes the scoped Freebin credential, deletes the local server session, and clears its browser cookie. The Corridora dashboard session remains signed in. Local sign-out still succeeds when Corridora is unavailable.
+      summary: Sign out of the shared Corridora session
+      description: Revokes the underlying Corridora browser session and all product grants linked to it, deletes the local server session, and clears its browser cookie. If Corridora is unavailable, returns 503 and preserves the session so sign-out can be retried.
       operationId: logout
       security:
         - cookieAuth: []
@@ -189,6 +201,8 @@ paths:
           $ref: "#/components/responses/Ok"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "503":
+          description: Shared sign-out is temporarily unavailable. Retry the operation.
   /api/me:
     get:
       tags: [Account]

@@ -13,6 +13,7 @@ const codes = new Map();
 const tokens = new Map();
 const browserSessions = new Map();
 const opaque = () => randomBytes(32).toString("base64url");
+const callbackPath = `${process.env.FREEBIN_TEST_MOUNT || ""}/api/auth/callback`;
 const escapeHTML = (value) =>
   String(value).replace(
     /[&<>"']/g,
@@ -38,6 +39,7 @@ function issueCode({
   origin: audience,
   challenge,
   returnTo = "/account",
+  browserSession,
 }) {
   if (
     !users.has(userId) ||
@@ -48,11 +50,12 @@ function issueCode({
   const code = opaque();
   codes.set(code, {
     userId,
+    browserSession,
     origin: audience,
     challenge,
     expiresAt: Date.now() + 60000,
   });
-  const callback = new URL("/api/auth/callback", audience);
+  const callback = new URL(callbackPath, audience);
   callback.searchParams.set("code", code);
   callback.searchParams.set("returnTo", returnTo);
   return { code, callbackUrl: callback.href };
@@ -106,6 +109,8 @@ const server = createServer(async (request, response) => {
     }
     if (request.method === "POST" && url.pathname === "/__test/revoke") {
       const { userId } = await body(request);
+      for (const [id, user] of browserSessions)
+        if (user === userId) browserSessions.delete(id);
       let revoked = 0;
       for (const [token, session] of tokens) {
         if (session.user.id === userId) {
@@ -157,8 +162,22 @@ const server = createServer(async (request, response) => {
       const session = /(?:^|;\s*)corridora_test_session=([^;]+)/.exec(
         request.headers.cookie || "",
       )?.[1];
+      if (!browserSessions.has(session)) {
+        if (url.searchParams.get("prompt") === "none") {
+          const callback = new URL(callbackPath, freebinOrigin);
+          callback.search = new URLSearchParams({
+            error: "login_required",
+            returnTo: url.searchParams.get("returnTo") || "/account",
+          }).toString();
+          return redirect(callback.href);
+        }
+        return redirect(
+          `/login?${new URLSearchParams({ redirect: url.pathname + url.search })}`,
+        );
+      }
       const result = issueCode({
         userId: browserSessions.get(session),
+        browserSession: session,
         origin: url.searchParams.get("origin"),
         challenge: url.searchParams.get("challenge"),
         returnTo: url.searchParams.get("returnTo") || "/account",
@@ -190,6 +209,7 @@ const server = createServer(async (request, response) => {
       const token = opaque();
       const session = {
         user,
+        browserSession: authorization.browserSession,
         origin: authorization.origin,
         expiresAt: new Date(Date.now() + 3600000).toISOString(),
       };
@@ -209,7 +229,12 @@ const server = createServer(async (request, response) => {
       )
         return json(401, { error: "Session expired or revoked" });
       if (request.method === "DELETE") {
-        tokens.delete(token);
+        if (session.browserSession) {
+          browserSessions.delete(session.browserSession);
+          for (const [key, entry] of tokens)
+            if (entry.browserSession === session.browserSession)
+              tokens.delete(key);
+        } else tokens.delete(token);
         return json(200, { ok: true });
       }
       if (request.method === "GET")

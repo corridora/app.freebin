@@ -26,7 +26,10 @@ export async function beginCorridoraLogin(
   request: APIRequestContext,
   returnTo = "/account",
 ) {
-  const start = new URL("/api/auth/login", freebinOrigin);
+  const start = new URL(
+    `${process.env.FREEBIN_TEST_MOUNT || ""}/api/auth/login`,
+    freebinOrigin,
+  );
   start.searchParams.set("termsAccepted", "true");
   start.searchParams.set("returnTo", returnTo);
   const response = await request.get(start.href, { maxRedirects: 0 });

@@ -3,6 +3,7 @@ import {
   createCorridoraUser,
   beginCorridoraLogin,
   issueCorridoraCode,
+  corridoraOrigin,
 } from "./helpers/corridora-auth";
 
 test.skip(
@@ -43,16 +44,10 @@ test("mounted pages, assets, demo capture, documentation, and sign-in form work"
     },
   );
   expect(capture.headers()["x-freebin-captured"]).toBe("true");
-  await page
-    .getByRole("link", { name: "Docs", exact: true })
-    .first()
-    .click();
+  await page.getByRole("link", { name: "Docs", exact: true }).first().click();
   await expect(page).toHaveURL(/\/freebin\/docs$/);
   expect((await page.request.get("/freebin/openapi.yaml")).status()).toBe(200);
-  await page
-    .getByRole("link", { name: "Log in", exact: true })
-    .first()
-    .click();
+  await page.getByRole("link", { name: "Log in", exact: true }).first().click();
   await expect(
     page.locator('form[action="/freebin/api/auth/login"]'),
   ).toBeVisible();
@@ -69,8 +64,6 @@ test("mounted callback and authenticated bin URLs stay inside Freebin", async ({
   );
   const { continuation } = await beginCorridoraLogin(client);
   const authorization = await issueCorridoraCode(client, user.id, continuation);
-  // The generic local identity fixture uses a root callback. Production's
-  // allowlisted Corridora callback is mounted, covered by the dashboard tests.
   const callback = new URL(authorization.callbackUrl);
   callback.pathname = "/freebin/api/auth/callback";
   const completed = await client.get(callback.href, { maxRedirects: 0 });
@@ -87,4 +80,31 @@ test("mounted callback and authenticated bin URLs stay inside Freebin", async ({
   expect(new URL(result.inspectUrl).pathname).toMatch(/^\/freebin\/bin\//);
   await page.goto(result.inspectUrl);
   await expect(page.locator('[data-view="Inspector"]')).toBeVisible();
+});
+
+test("mounted Freebin reuses an existing central login and anonymous returns clear their host-only marker", async ({
+  page,
+}) => {
+  await page.goto("/freebin/account");
+  await expect(
+    page.getByRole("heading", { name: "Sign in to Freebin" }),
+  ).toBeVisible();
+  expect(
+    (await page.context().cookies()).some(
+      (cookie) => cookie.name === "__Host-freebin_session_checked",
+    ),
+  ).toBe(false);
+  const user = await createCorridoraUser(
+    page.request,
+    `mounted-sso-${Date.now()}@example.test`,
+  );
+  const signedIn = await page.request.post(`${corridoraOrigin}/__test/login`, {
+    form: { email: user.email, redirect: "/freebin/auth/continue" },
+    maxRedirects: 0,
+  });
+  expect(signedIn.status()).toBe(303);
+  await page.goto("/freebin/account");
+  await expect(
+    page.getByRole("heading", { name: user.email, exact: true }),
+  ).toBeVisible();
 });
