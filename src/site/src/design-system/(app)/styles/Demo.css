@@ -1,3 +1,12 @@
+body:has([data-view="Demo"]),
+[data-view="Demo"] .app,
+[data-view="Demo"] .app > main > aside {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='100'%3E%3Ctext x='0' y='0' dominant-baseline='text-before-edge' font-family='sans-serif' font-size='30' fill='%23f3b3b3'%3EDEMO%3C/text%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-position: 10px 10px;
+  background-attachment: fixed;
+}
+
 [data-view="Demo"] .sample-requests {
   width: min(var(--marketing-max-width), calc(100% - 2 * var(--marketing-gutter)));
   display: grid;
