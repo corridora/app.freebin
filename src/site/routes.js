@@ -6,6 +6,7 @@ export const routes = Object.freeze({
   corporateHome: `${CORPORATE_ORIGIN}/`,
   corporateBlog: `${CORPORATE_ORIGIN}/blog`,
   publicTerms: `${CORPORATE_ORIGIN}/terms`,
+  publicPrivacy: `${CORPORATE_ORIGIN}/privacy`,
   publicContact: `${CORPORATE_ORIGIN}/contact`,
   freebin: FREEBIN_BASE,
   freebinPricing: `${FREEBIN_BASE}/pricing`,

@@ -1000,8 +1000,15 @@
             <input type="checkbox" name="termsAccepted" value="true" required />
             {" I agree to the "}
             <a href={routes.publicTerms}>{"Terms and Conditions"}</a>
+            {" and acknowledge the "}
+            <a href={routes.publicPrivacy}>{"Privacy Policy"}</a>
             {"."}
           </label>
+          <p class="note">
+            Free usage may contribute anonymous aggregate statistics to product improvement
+            and publication; that data is never sold. Paid and preview customer data is
+            excluded unless the customer separately opts in.
+          </p>
           {#if data.authError || error}
             <p class="error" role="alert">
               {data.authError || error}

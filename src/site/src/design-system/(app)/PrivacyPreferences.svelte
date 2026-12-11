@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { routes } from '../../../routes.js';
   import { onMount, untrack } from "svelte";
   import {
     analyticsConsent,
@@ -83,6 +84,7 @@
         choice anytime using Privacy preferences on your Account page. Choices
         expire after 180 days.
       </p>
+      <p><a href={routes.publicPrivacy}>Privacy Policy</a>. Allowing website analytics does not opt paid or preview customer data into optional reuse.</p>
       {#if error}
         <p role="alert">{error}</p>
       {/if}

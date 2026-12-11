@@ -38,6 +38,7 @@
       links: [
         { label: "Blog", href: routes.corporateBlog },
         { label: "Contact us", href: routes.publicContact },
+        { label: "Privacy Policy", href: routes.publicPrivacy },
       ],
     },
   ];
