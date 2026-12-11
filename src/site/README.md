@@ -276,7 +276,8 @@ After analytics consent, Freebin inserts the configured script into `document.he
 with `async`, then initializes it with deployment metadata and the guarded consent
 decision. `defer` is appropriate when placing a script directly in the initial HTML
 head; it has no effect on this dynamically inserted script. The configured
-`data-service` must match the RUM application's saved service name.
+`data-service` sets the emitted `service.name` used to group the app in analysis.
+Multiple services in the same Corridora workspace can share one browser RUM key.
 
 Freebin handles visitor consent through **Privacy preferences**, with **Essential only** and **Allow analytics** choices. It loads no RUM script and sends no browser DOM metric until the visitor's analytics grant is saved. Choices last 180 days and can be changed or withdrawn using **Privacy preferences** on the Account page. **Revoke analytics consent** immediately turns analytics off; withdrawal stops collection. If browser storage is unavailable or the choice cannot be saved, analytics stays off. Keep the supplied script tag unchanged: Freebin initializes the SDK in the pending state and grants consent only after the saved visitor choice allows it.
 
