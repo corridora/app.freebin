@@ -75,6 +75,9 @@ navigation, and footer. Corridora continues to own profile data and account chan
 The corporate site owns the shared Terms and Conditions for Corridora, Freebin,
 and CBT at `https://corridora.ai/terms`. All product links use that URL. Legacy
 Freebin `/terms` URLs (including mounted `/freebin/terms`) redirect there with 308.
+The shared Privacy Policy is at `https://corridora.ai/privacy`. It is linked from
+the footer and account acceptance notice. Paid and preview data reuse requires
+a separate explicit opt-in; website analytics consent does not grant it.
 
 The `/docs` page serves Freebin-specific help. Set `FREEBIN_DOCS_URL` to an
 HTTPS URL ending in `/docs/freebin/` to link to the public documentation site.
