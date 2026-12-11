@@ -25,8 +25,9 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     }
     await expect(footer.getByRole("navigation", { name: "Corridora", exact: true }).getByRole("link")).toHaveText(["Home"]);
     const company = footer.getByRole("navigation", { name: "Company", exact: true });
-    await expect(company.getByRole("link")).toHaveText(["Blog", "Contact us"]);
+    await expect(company.getByRole("link")).toHaveText(["Blog", "Contact us", "Privacy Policy"]);
     await expect(company.getByRole("link", { name: "Contact us", exact: true })).toHaveAttribute("href", "https://corridora.ai/contact");
+    await expect(company.getByRole("link", { name: "Privacy Policy", exact: true })).toHaveAttribute("href", "https://corridora.ai/privacy");
     if (viewport.width > 980) {
       const top = await footer.getByRole("navigation").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().y));
       expect(Math.max(...top) - Math.min(...top)).toBeLessThan(2);
