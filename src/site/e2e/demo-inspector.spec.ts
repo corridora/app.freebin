@@ -232,6 +232,7 @@ test("demo sample methods capture example data, refresh history, and show failur
   });
   await page.setViewportSize({ width: 320, height: 844 });
   await page.goto("/demo");
+  await page.getByRole("button", { name: "Essential only", exact: true }).click();
   const samples = page.getByRole("region", { name: "Send a sample request." });
   await expect(samples).toBeVisible();
   await expect(samples.getByRole("button")).toHaveText([
