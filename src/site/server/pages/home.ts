@@ -4,13 +4,15 @@ import type {
   LayoutServerLoad,
   Actions,
 } from "../context.ts";
+import { continueExistingSession } from "../domain/corridora-auth.ts";
 
-export const load: PageServerLoad = async ({ platform }) => {
+export const load: PageServerLoad = async (event) => {
+  const { platform } = event;
+  await continueExistingSession(event, "/");
   const signupsEnabled = ["1", "true", "yes", "on"].includes(
     (platform?.env.SIGNUPS_ENABLED || "").toLowerCase(),
   );
-  const demoApiKey =
-    platform?.env.DEMO_API_KEY || "";
+  const demoApiKey = platform?.env.DEMO_API_KEY || "";
   if (!platform?.env.DB)
     return {
       demoBinId: platform?.env.DEMO_BIN_ID || null,

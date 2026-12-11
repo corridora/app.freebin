@@ -18,15 +18,21 @@ export const HEAD: RequestHandler = () =>
 export const GET: RequestHandler = async ({ request, url, platform }) => {
   const returnTo = signInReturnPath(url.searchParams.get("returnTo"));
   const intent = url.searchParams.get("intent");
+  const passive = url.searchParams.get("prompt") === "none";
   if (
     !returnTo ||
     url.searchParams.getAll("returnTo").length > 1 ||
     url.searchParams.getAll("intent").length > 1 ||
     (intent !== null && intent !== "signup") ||
-    url.searchParams.getAll("termsAccepted").length !== 1 ||
-    url.searchParams.get("termsAccepted") !== "true" ||
+    (passive && intent !== null) ||
+    (url.searchParams.has("prompt") &&
+      (!passive || url.searchParams.getAll("prompt").length !== 1)) ||
+    (!passive &&
+      (url.searchParams.getAll("termsAccepted").length !== 1 ||
+        url.searchParams.get("termsAccepted") !== "true")) ||
+    (passive && url.searchParams.has("termsAccepted")) ||
     [...url.searchParams.keys()].some(
-      (key) => !["returnTo", "termsAccepted", "intent"].includes(key),
+      (key) => !["returnTo", "termsAccepted", "intent", "prompt"].includes(key),
     )
   ) {
     return json(
@@ -48,21 +54,23 @@ export const GET: RequestHandler = async ({ request, url, platform }) => {
     challenge: await signInChallenge(verifier),
     returnTo,
   }).toString();
-  const destination = new URL(
-    intent === "signup" ? "/signup" : "/login",
-    dashboard,
-  );
+  if (passive) continuation.searchParams.set("prompt", "none");
+  const destination = passive
+    ? continuation
+    : new URL(intent === "signup" ? "/signup" : "/login", dashboard);
   if (intent === "signup") destination.searchParams.set("product", "freebin");
-  destination.searchParams.set(
-    "redirect",
-    continuation.pathname + continuation.search,
-  );
+  if (!passive)
+    destination.searchParams.set(
+      "redirect",
+      continuation.pathname + continuation.search,
+    );
   return privateRedirect(destination.href, [
     signInCookie(
       JSON.stringify({
         verifier,
         returnToHash: await sha256(returnTo),
         createdAt: Date.now(),
+        ...(passive ? { passive: true } : {}),
       }),
     ),
   ]);

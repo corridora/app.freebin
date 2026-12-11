@@ -186,28 +186,48 @@ test("login binds the PKCE challenge to an HttpOnly browser cookie and preserves
     "/api/auth/login?termsAccepted=true&returnTo=//evil.test",
     "/api/auth/login?termsAccepted=true&returnTo=%2Faccount%23bad",
     "/api/auth/login?termsAccepted=true&extra=1",
+    "/api/auth/login?prompt=other",
+    "/api/auth/login?prompt=none&prompt=none",
+    "/api/auth/login?prompt=none&intent=signup",
+    "/api/auth/login?prompt=none&termsAccepted=true",
   ])
     assert.equal((await login.GET(event(db, path))).status, 400, path);
 });
 
 test("a product signup starts at Corridora with the browser-bound Freebin continuation", async (t) => {
   const { db } = fixture(t);
-  const path = "/api/auth/login?intent=signup&termsAccepted=true&returnTo=%2Faccount";
+  const path =
+    "/api/auth/login?intent=signup&termsAccepted=true&returnTo=%2Faccount";
   const response = await login.GET(event(db, path));
   assert.equal(response.status, 303);
   const signup = new URL(response.headers.get("location"));
   assert.equal(signup.origin, CONFIG.CORRIDORA_DASHBOARD_URL);
   assert.equal(signup.pathname, "/signup");
   assert.equal(signup.searchParams.get("product"), "freebin");
-  const continuation = new URL(signup.searchParams.get("redirect"), signup.origin);
+  const continuation = new URL(
+    signup.searchParams.get("redirect"),
+    signup.origin,
+  );
   assert.equal(continuation.pathname, "/freebin/auth/continue");
   assert.equal(continuation.searchParams.get("origin"), ORIGIN);
   assert.equal(continuation.searchParams.get("returnTo"), "/account");
   const cookie = response.headers.getSetCookie()[0];
-  assert.match(cookie, /; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=900$/);
-  const state = JSON.parse(decodeURIComponent(cookie.split(";", 1)[0].split("=")[1]));
-  assert.equal(continuation.searchParams.get("challenge"), await auth.signInChallenge(state.verifier));
-  for (const invalid of [path + "&intent=signup", path.replace("signup", "arbitrary"), path.replace("true", "false")]) {
+  assert.match(
+    cookie,
+    /; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=900$/,
+  );
+  const state = JSON.parse(
+    decodeURIComponent(cookie.split(";", 1)[0].split("=")[1]),
+  );
+  assert.equal(
+    continuation.searchParams.get("challenge"),
+    await auth.signInChallenge(state.verifier),
+  );
+  for (const invalid of [
+    path + "&intent=signup",
+    path.replace("signup", "arbitrary"),
+    path.replace("true", "false"),
+  ]) {
     assert.equal((await login.GET(event(db, invalid))).status, 400);
   }
 });
@@ -753,7 +773,7 @@ test("identity outages fail closed without destroying a session that can be retr
   assert.equal((await getUser(db, request)).email, "updated@example.test");
 });
 
-test("legacy local sessions are retired and sign-out revokes only the scoped Freebin credential", async (t) => {
+test("legacy local sessions are retired and sign-out revokes the shared central session", async (t) => {
   const { db, sqlite } = fixture(t);
   legacyUser(sqlite);
   const legacy = await createSession(db, "legacy-owner");
@@ -791,11 +811,148 @@ test("legacy local sessions are retired and sign-out revokes only the scoped Fre
     response.headers.get("set-cookie"),
     /freebin_session=;.*Max-Age=0/,
   );
+  assert.ok(
+    response.headers
+      .getSetCookie()
+      .includes(await auth.sessionCheckCookie("/account")),
+  );
   assert.equal(
     sqlite.prepare("SELECT COUNT(*) AS count FROM sessions").get().count,
     0,
   );
   assert.equal(fetchMock.mock.callCount(), 1);
+});
+
+test("automatic product entry uses a browser-bound passive handoff and anonymous callbacks render once without a redirect loop", async (t) => {
+  const { db, sqlite } = fixture(t);
+  const fetchMock = t.mock.method(globalThis, "fetch", async () => {
+    throw new Error("Unexpected identity lookup");
+  });
+  for (const returnTo of [
+    "/",
+    "/account",
+    "/manage",
+    "/oauth/authorize?client_id=fixture",
+  ]) {
+    const cookies = [];
+    const start = event(db, returnTo);
+    start.cookies = { set: (...args) => cookies.push(args) };
+    let startPath;
+    await assert.rejects(
+      auth.continueExistingSession(start, returnTo),
+      (error) => {
+        assert.equal(error.status, 303);
+        startPath = error.location;
+        return true;
+      },
+    );
+    assert.match(startPath, /^\/api\/auth\/login\?/);
+    const handoff = await login.GET(event(db, startPath));
+    assert.equal(handoff.status, 303);
+    const destination = new URL(handoff.headers.get("location"));
+    assert.equal(destination.pathname, "/freebin/auth/continue");
+    assert.equal(destination.searchParams.get("prompt"), "none");
+    assert.equal(destination.searchParams.get("returnTo"), returnTo);
+    const proof = handoff.headers.getSetCookie()[0];
+    assert.ok(proof.startsWith(auth.SIGN_IN_COOKIE + "="));
+    const state = JSON.parse(
+      decodeURIComponent(proof.split(";")[0].split("=")[1]),
+    );
+    assert.equal(state.passive, true);
+    assert.equal(
+      destination.searchParams.get("challenge"),
+      await auth.signInChallenge(state.verifier),
+    );
+    const response = await callback.GET(
+      callbackEvent(db, {
+        state,
+        query: new URLSearchParams({
+          error: "login_required",
+          returnTo,
+        }).toString(),
+      }),
+    );
+    assert.equal(response.status, 303);
+    const destinationPath = returnTo === "/manage" ? "/account" : returnTo;
+    assert.equal(response.headers.get("location"), destinationPath);
+    const checked = response.headers
+      .getSetCookie()
+      .find((value) => value.startsWith(auth.SESSION_CHECK_COOKIE + "="));
+    assert.match(
+      checked,
+      /; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=60$/,
+    );
+    const returned = event(db, destinationPath, {
+      cookie: checked.split(";")[0],
+    });
+    returned.cookies = { set: (...args) => cookies.push(args) };
+    await auth.continueExistingSession(returned, destinationPath);
+    assert.equal(cookies.at(-1)[0], auth.SESSION_CHECK_COOKIE);
+    assert.equal(cookies.at(-1)[2].maxAge, 0);
+  }
+  assert.equal(
+    sqlite.prepare("SELECT COUNT(*) AS count FROM sessions").get().count,
+    0,
+  );
+  assert.equal(fetchMock.mock.callCount(), 0);
+});
+
+test("anonymous callbacks cannot bypass browser binding and existing Freebin sessions skip the passive redirect", async (t) => {
+  const { db } = fixture(t);
+  const pageData = event(db, "/api/ui/page?path=%2F");
+  pageData.url = new URL("/", ORIGIN);
+  await auth.continueExistingSession(pageData, "/");
+  const query = new URLSearchParams({
+    error: "login_required",
+    returnTo: "/account",
+  }).toString();
+  for (const state of [
+    null,
+    {},
+    {
+      verifier: VERIFIER,
+      returnToHash: ACCOUNT_RETURN_HASH,
+      createdAt: Date.now(),
+    },
+    {
+      passive: true,
+      verifier: VERIFIER,
+      returnToHash: "wrong",
+      createdAt: Date.now(),
+    },
+  ]) {
+    assert.equal(
+      (await callback.GET(callbackEvent(db, { query, state }))).status,
+      400,
+    );
+  }
+  const user = await auth.provisionCorridoraUser(db, profile());
+  const session = await createSession(db, user.id, {
+    token: TOKEN,
+    expiresAt: new Date(Date.now() + 3600_000).toISOString(),
+  });
+  await auth.continueExistingSession(
+    event(db, "/account", { cookie: `freebin_session=${session.token}` }),
+    "/account",
+  );
+});
+
+test("central logout outages retain the session so shared sign-out can be retried", async (t) => {
+  const { db } = fixture(t);
+  const user = await auth.provisionCorridoraUser(db, profile());
+  const session = await createSession(db, user.id, {
+    token: TOKEN,
+    expiresAt: new Date(Date.now() + 3600_000).toISOString(),
+  });
+  const request = event(db, "/api/auth/logout", {
+    method: "POST",
+    cookie: `freebin_session=${session.token}`,
+  });
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ error: "unavailable" }, { status: 503 }),
+  );
+  await assert.rejects(logout.POST(request), { status: 503 });
+  assert.equal((await getUser(db, request.request)).id, user.id);
 });
 
 test("password endpoints and local account deletion cannot remain an alternate identity authority", async (t) => {

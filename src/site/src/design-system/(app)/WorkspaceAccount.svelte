@@ -253,7 +253,11 @@
     }
   }
   async function logout() {
-    await fetch("/api/auth/logout", { method: "POST" });
+    const response = await fetch("/api/auth/logout", { method: "POST" });
+    if (!response.ok) {
+      setError("Could not sign out. Please try again.");
+      return;
+    }
     setUser(null);
     setBins([]);
     setApiKeys([]);

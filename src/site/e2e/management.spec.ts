@@ -10,8 +10,13 @@ test("management requires sign-in and keeps private responses", async ({
 }) => {
   const response = await request.get("/manage", { maxRedirects: 0 });
   expect(response.status()).toBe(303);
-  expect(response.headers().location).toBe("/account");
+  expect(response.headers().location).toBe(
+    "/api/auth/login?returnTo=%2Fmanage&prompt=none",
+  );
   expect(response.headers()["cache-control"]).toBe("private, no-store");
+  const anonymous = await request.get("/manage");
+  expect(anonymous.status()).toBe(200);
+  expect(new URL(anonymous.url()).pathname).toBe("/account");
 });
 
 test("manage bins and keys through the compiled Worker", async ({

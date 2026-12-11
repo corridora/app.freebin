@@ -1,5 +1,9 @@
 import type { RequestHandler } from "../../../../context.ts";
-import { clearSession, createSession, readCookie } from "../../../../domain/auth.ts";
+import {
+  clearSession,
+  createSession,
+  readCookie,
+} from "../../../../domain/auth.ts";
 import {
   corridoraRequest,
   isSignInToken,
@@ -7,6 +11,7 @@ import {
   provisionCorridoraUser,
   readCorridoraIdentity,
   SIGN_IN_COOKIE,
+  sessionCheckCookie,
   signInCookie,
   signInReturnPath,
 } from "../../../../domain/corridora-auth.ts";
@@ -27,17 +32,22 @@ export const GET: RequestHandler = async ({ request, url, platform }) => {
     verifier?: unknown;
     returnToHash?: unknown;
     createdAt?: unknown;
+    passive?: unknown;
   };
   try {
     state = JSON.parse(readCookie(request, SIGN_IN_COOKIE));
   } catch {
     state = {};
   }
+  const anonymous =
+    state?.passive === true &&
+    url.searchParams.get("error") === "login_required" &&
+    !url.searchParams.has("code");
   if (
     url.searchParams.size !== 2 ||
-    url.searchParams.getAll("code").length !== 1 ||
+    (url.searchParams.getAll("code").length !== 1 && !anonymous) ||
     url.searchParams.getAll("returnTo").length !== 1 ||
-    !isSignInToken(code) ||
+    (!isSignInToken(code) && !anonymous) ||
     !isSignInToken(state?.verifier) ||
     !returnTo ||
     state.returnToHash !== (await sha256(returnTo)) ||
@@ -55,6 +65,13 @@ export const GET: RequestHandler = async ({ request, url, platform }) => {
         headers: { "set-cookie": signInCookie("", 0) },
       },
     );
+  }
+  if (anonymous) {
+    const destination = returnTo === "/manage" ? "/account" : returnTo;
+    return privateRedirect(destination, [
+      signInCookie("", 0),
+      await sessionCheckCookie(destination),
+    ]);
   }
   const response = await corridoraRequest(platform.env, request, "exchange", {
     method: "POST",

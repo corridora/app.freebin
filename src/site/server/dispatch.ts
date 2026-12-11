@@ -55,7 +55,7 @@ export async function dispatch(
       set(name, value, options) {
         const parts = [
           `${name}=${encodeURIComponent(value)}`,
-          `Path=${appPath(options.path)}`,
+          `Path=${name.startsWith("__Host-") ? options.path : appPath(options.path)}`,
         ];
         if (options.httpOnly) parts.push("HttpOnly");
         if (options.secure) parts.push("Secure");

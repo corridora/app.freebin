@@ -9,7 +9,9 @@ import { json, sha256 } from "../../../../domain/db.ts";
 import {
   corridoraRequest,
   isSignInToken,
+  sessionCheckCookie,
 } from "../../../../domain/corridora-auth.ts";
+import { HttpError } from "../../../../http.ts";
 
 export const POST: RequestHandler = async ({ request, platform }) => {
   if (!platform?.env.DB) return json({ ok: true });
@@ -21,16 +23,26 @@ export const POST: RequestHandler = async ({ request, platform }) => {
       .bind(await sha256(token))
       .first<{ corridoraToken: string | null }>();
     if (isSignInToken(session?.corridoraToken)) {
-      try {
-        await corridoraRequest(platform.env, request, "session", {
+      const response = await corridoraRequest(
+        platform.env,
+        request,
+        "session",
+        {
           method: "DELETE",
           headers: { authorization: `Bearer ${session.corridoraToken}` },
-        });
-      } catch {
-        /* Local sign-out succeeds even while Corridora is unavailable. */
-      }
+        },
+      );
+      if (!response.ok && response.status !== 401)
+        throw new HttpError(
+          503,
+          "Sign-out is temporarily unavailable. Please try again.",
+        );
     }
   }
   const cookie = await clearSession(platform.env.DB, request);
-  return json({ ok: true }, { headers: { "set-cookie": cookie } });
+  const headers = new Headers();
+  headers.append("set-cookie", cookie);
+  // Central logout already proved there is no session to resume on the next page.
+  headers.append("set-cookie", await sessionCheckCookie("/account"));
+  return json({ ok: true }, { headers });
 };

@@ -8,6 +8,52 @@ import {
   loginWithCorridora,
 } from "./helpers/corridora-auth";
 
+test("an existing Corridora login opens Freebin without another sign-in screen and Freebin logout ends that session", async ({
+  page,
+}) => {
+  const user = await createCorridoraUser(
+    page.request,
+    `shared-session-${Date.now()}@example.test`,
+  );
+  const signedIn = await page.request.post(`${corridoraOrigin}/__test/login`, {
+    form: { email: user.email, redirect: "/freebin/auth/continue" },
+    maxRedirects: 0,
+  });
+  expect(signedIn.status()).toBe(303);
+  await page.goto("/");
+  await expect(
+    page.locator("header.marketing-header .profile-menu summary"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Sign in to Freebin" }),
+  ).toHaveCount(0);
+  await page.goto("/manage");
+  await expect(
+    page.getByRole("heading", { name: "Bins & keys", exact: true }),
+  ).toBeVisible();
+  await page.locator("header.marketing-header .profile-menu summary").click();
+  await page
+    .locator("header.marketing-header")
+    .getByRole("button", { name: "Log out", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Sign in to Freebin" }),
+  ).toBeVisible();
+  await page.goto("/account");
+  await expect(
+    page.getByRole("heading", { name: "Sign in to Freebin" }),
+  ).toBeVisible();
+  expect(
+    (
+      await (
+        await page.request.get(
+          `${corridoraOrigin}/__test/sessions?userId=${user.id}`,
+        )
+      ).json()
+    ).count,
+  ).toBe(0);
+});
+
 test("Freebin signs in through Corridora and manages the account centrally", async ({
   page,
 }) => {
