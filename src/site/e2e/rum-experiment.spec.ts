@@ -73,6 +73,9 @@ test("experiment RUM waits for consent and initializes once across soft navigati
     .poll(() => page.evaluate(() => (window as any).__rumCalls?.length))
     .toBe(1);
   const calls = await page.evaluate(() => (window as any).__rumCalls);
+  await expect(
+    page.locator("head > script[data-freebin-rum][async]"),
+  ).toHaveCount(1);
   const preference = (await page.context().cookies()).find(
     (cookie) => cookie.name === "freebin-analytics-consent",
   );
@@ -229,7 +232,10 @@ test("preferences synchronize rejection across tabs and invalid choices stay pen
   await second.route("**/__test-rum.js**", (route) =>
     route.fulfill({ contentType: "text/javascript", body: agentSource }),
   );
-  await loginWithCorridora(second.request, `privacy-tabs-${Date.now()}@example.test`);
+  await loginWithCorridora(
+    second.request,
+    `privacy-tabs-${Date.now()}@example.test`,
+  );
   await second.goto("/account");
   await second
     .getByRole("button", { name: "Revoke analytics consent", exact: true })

@@ -261,6 +261,7 @@ test("script loading races fail closed and direct metrics abort on withdrawal", 
   assert.equal(scripts.length, 0);
   f.store.save("granted");
   assert.equal(scripts.length, 1);
+  assert.equal(scripts[0].async, true);
   assert.equal(scripts[0].dataset.consent, "pending");
   assert.equal(
     scripts[0].dataset.endpoint,

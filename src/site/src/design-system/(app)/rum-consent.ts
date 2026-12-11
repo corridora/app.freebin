@@ -103,7 +103,9 @@ export function connectRumConsent(
       if (!script) {
         script = document.createElement("script");
         script.src = source.href;
-        script.defer = true;
+        // Dynamically inserted scripts load asynchronously; defer only affects
+        // scripts encountered by the HTML parser.
+        script.async = true;
         script.dataset.freebinRum = "true";
         // Programmatic pending initialization supplies all experiment metadata.
         // Never provide data-endpoint: even an older bundle must not auto-start.
