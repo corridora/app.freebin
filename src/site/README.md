@@ -267,10 +267,16 @@ The telemetry configuration in `.env.example` supports separate server and brows
 OTEL_EXPORTER_OTLP_ENDPOINT=https://ingest.corridora.ai
 OTEL_EXPORTER_OTLP_HEADERS=X-CORRIDORA-KEY=CORRIDORA_API_KEY
 OTEL_SERVICE_NAME=freebin.org - otel
-RUM_SCRIPT_TAG=<script src="https://rum.corridora.ai/corridora-rum.js?ckid=CORRIDORA_RUM_KEY" data-endpoint="https://ingest.corridora.ai" data-service="freebin-dash" defer></script>
+RUM_SCRIPT_TAG=<script src="https://rum.corridora.ai/corridora-rum.js?ckid=CORRIDORA_RUM_KEY" data-endpoint="https://ingest.corridora.ai" data-service="Freebin" data-consent="pending" defer></script>
 ```
 
 Replace both placeholder keys. `OTEL_EXPORTER_OTLP_HEADERS` and the legacy `OTEL_SERVER_KEY` are uploaded as Worker secrets, never public variables or browser configuration. The RUM key belongs in the browser. Freebin reads supported attributes from `RUM_SCRIPT_TAG` instead of injecting raw HTML; its service and endpoint take precedence over the legacy RUM settings.
+
+After analytics consent, Freebin inserts the configured script into `document.head`
+with `async`, then initializes it with deployment metadata and the guarded consent
+decision. `defer` is appropriate when placing a script directly in the initial HTML
+head; it has no effect on this dynamically inserted script. The configured
+`data-service` must match the RUM application's saved service name.
 
 Freebin handles visitor consent through **Privacy preferences**, with **Essential only** and **Allow analytics** choices. It loads no RUM script and sends no browser DOM metric until the visitor's analytics grant is saved. Choices last 180 days and can be changed or withdrawn using **Privacy preferences** on the Account page. **Revoke analytics consent** immediately turns analytics off; withdrawal stops collection. If browser storage is unavailable or the choice cannot be saved, analytics stays off. Keep the supplied script tag unchanged: Freebin initializes the SDK in the pending state and grants consent only after the saved visitor choice allows it.
 
