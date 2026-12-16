@@ -136,6 +136,8 @@ export function applyResponseSecurity(
   );
   if (url.protocol === "https:" && !isLoopback(url.hostname))
     secured.headers.set("strict-transport-security", "max-age=15552000");
+  if (!secured.headers.has("cache-control"))
+    secured.headers.set("cache-control", "private, no-store");
   if (
     !internalPath(url.pathname).startsWith("/b/") &&
     /(?:text\/html|application\/xhtml\+xml)/i.test(

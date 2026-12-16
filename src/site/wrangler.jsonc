@@ -9,6 +9,7 @@
     "run_worker_first": ["!/freebin/_app/*", "!/_app/*", "/b/*", "/freebin/b/*"],
   },
   "keep_vars": true,
+  "cache": { "enabled": true },
   "version_metadata": {
     "binding": "CF_VERSION_METADATA",
   },

@@ -8,6 +8,7 @@ import {
 } from "./server/response-security.js";
 import { securityContactResponse } from "./server/security-contact.js";
 import { appPath, internalPath, BASE_PATH } from "./mount-path.js";
+import { canCachePublicPage, cachePublicPage } from "./server/public-page-cache.js";
 
 const MCP_SCOPES = ["bins:read", "requests:read", "replay:write"];
 
@@ -142,7 +143,9 @@ export function createFreebinWorker(frontend) {
           dispatch: () => oauthProvider(url.origin).fetch(request, env, ctx),
           wasDelegated: () => delegatedRequests.has(request),
         });
-        return applyResponseSecurity(request, response, prepared.policy);
+        const publicPage = canCachePublicPage(request, response);
+        const secured = applyResponseSecurity(request, response, prepared.policy);
+        return publicPage ? await cachePublicPage(request, secured) : secured;
       } catch {
         return applyResponseSecurity(
           request,

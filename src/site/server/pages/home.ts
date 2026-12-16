@@ -7,8 +7,12 @@ import type {
 import { continueExistingSession } from "../domain/corridora-auth.ts";
 
 export const load: PageServerLoad = async (event) => {
-  const { platform } = event;
-  await continueExistingSession(event, "/");
+  const { platform, request } = event;
+  // A first anonymous visit can render the public landing immediately. Browser
+  // sessions still use the existing Corridora handoff before personalized HTML.
+  const browserState = request.headers.has("cookie") || request.headers.has("authorization");
+  if (browserState)
+    await continueExistingSession(event, "/");
   const signupsEnabled = ["1", "true", "yes", "on"].includes(
     (platform?.env.SIGNUPS_ENABLED || "").toLowerCase(),
   );
