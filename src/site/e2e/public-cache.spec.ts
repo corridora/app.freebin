@@ -4,7 +4,7 @@ const base = process.env.FREEBIN_TEST_MOUNT || "";
 
 test("anonymous public SSR uses a hash CSP and shared caching while browser state stays private", async ({ request }) => {
   for (const path of ["/", "/pricing"]) {
-    const url = path === "/" ? base || "/" : `${base}${path}`;
+    const url = `${base}${path}`;
     const response = await request.get(url, { maxRedirects: 0 });
     expect(response.status()).toBe(200);
     expect(response.headers()["cache-control"]).toBe("public, max-age=60, s-maxage=300");
