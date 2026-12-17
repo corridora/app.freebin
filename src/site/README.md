@@ -6,6 +6,14 @@ state. The source layouts live in `src/design-system/(app)/` and consume
 `@corridora/design-system`. SvelteKit route adapters reuse the existing server
 loaders through a request-scoped context created after session validation.
 
+Anonymous homepage and pricing documents use one-minute browser and five-minute
+shared caching. Their rendered inline scripts use CSP hashes, and the adapter's
+content-addressed JavaScript and CSS use immutable caching. Requests carrying
+cookies, authorization, or experiment identities and responses that set cookies
+remain private. A first anonymous homepage request renders directly, then the
+browser completes the existing passive Corridora sign-in handoff. Visitors with
+browser state retain the server-side handoff and personalized navigation.
+
 The Cloudflare adapter builds the renderer. `npm run build` wraps that output
 with Freebin's Worker entry so capture and API traffic reach their existing
 handlers before SvelteKit renders pages. Launch the compiled Worker locally with
